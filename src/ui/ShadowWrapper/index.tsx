@@ -1,13 +1,11 @@
 import React, {useEffect, useLayoutEffect, useState} from "react";
 import root from "react-shadow";
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 // Import main.css as a raw string using Vite's ?inline feature
 import mainCss from "../styles/main.css?inline";
 import {ThemeManager} from "../theme/ThemeManager";
 import {installReactPopperShadowDomCompatibilityPatch} from "./installReactPopperShadowDomCompatibilityPatch";
 import {splitAtPropertyRules, useHoistCssPropertyRules} from "./useHoistCssPropertyRules";
-
-const logger = createLogger(LoggerCategory.OTHER_UI);
 
 // Split at module level since mainCss is a static build-time import
 const {propertyRules, shadowCss} = splitAtPropertyRules(mainCss);
@@ -80,7 +78,7 @@ export const ShadowWrapper: React.FC<ShadowWrapperProps> = ({children}) => {
             try {
                 await ThemeManager.applyThemeToBody(container);
             } catch (error) {
-                logger.error("Failed to fetch theme state:", error);
+                logger.error("Failed to apply sidebar theme; retaining existing styles", error);
             }
         };
 

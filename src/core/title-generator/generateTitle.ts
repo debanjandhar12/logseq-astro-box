@@ -1,12 +1,10 @@
 import type {ThreadMessage} from "@assistant-ui/react";
 import {generateText} from "ai";
 import generateThreadTitlePrompt from "../../chat-app/prompts/GENERATE_THREAD_TITLE.md?inlineSkill";
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {LogseqSettingAccessor} from "../../logseq/LogseqSettingAccessor";
 import {getLLMModel} from "../ai-sdk/getLLMModel";
 import {normalizeGeneratedTitle} from "./normalizeGeneratedTitle";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 export async function generateTitle(
     remoteId: string,
@@ -42,7 +40,7 @@ export async function generateTitle(
 
         return title;
     } catch (error) {
-        logger.warn("Failed to generate AI thread title; using fallback", {remoteId, error});
+        logger.warn("Failed to generate AI thread title; using fallback", {remoteId}, error);
         return fallbackTitle;
     }
 }

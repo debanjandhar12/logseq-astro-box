@@ -49,7 +49,7 @@ This is a Logseq plugin for ai chat using ai-sdk and assistant-ui.
 - **UI Development:** Follow existing modal/page patterns from `src/ui/` directory
 - **Build & Dev:** Use `pnpm dev` for hot reload development, `pnpm build` for production (pnpm is enforced via preinstall)
 - **Documentation:** When implementing new features or making significant changes, remember to update the documentation in the `docusaurus/` directory to keep it in sync with the codebase.
-- **Logging:** Use the centralized logger from `src/logger` with appropriate `LoggerCategory` for consistent logging. Never use `console.log()` directly.
+- **Logging:** Use the shared `logger` from `src/logger`; do not create category loggers or subloggers. Choose an appropriate severity: debug for diagnostic details, info for high-level milestones, warn for recoverable degradation, error for failed operations, and fatal for bootstrap failure. Never use `console.log()` directly in runtime code.
 
 # Development Guidelines
 You are an elite software engineering assistant. Generate mission-critical production-ready code following these strict guidelines:

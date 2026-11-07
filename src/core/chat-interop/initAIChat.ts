@@ -5,11 +5,9 @@ import {
     getSidebarRendererKey,
     getSidebarUnavailableMessage
 } from "src/core/chat-interop/commands/OpenAIChatCommand";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {LogseqAppInfoFetcher} from "src/logseq/LogseqAppInfoFetcher";
 import {LogseqSettingAccessor} from "src/logseq/LogseqSettingAccessor";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 /**
  * This attempts to register the AI Chat sidebar renderer.

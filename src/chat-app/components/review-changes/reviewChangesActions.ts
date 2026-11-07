@@ -9,10 +9,9 @@ import {
     type LocatedLogseqReversibleTransactionTracker
 } from "src/chat-app/tools/transaction/getLastLogseqReversibleTransactionTracker";
 import {getErrorMessageFromErrObj} from "src/chat-app/utils/getErrorMessageFromErrObj";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {showConfirmModal} from "src/ui/launchers/showConfirmModal";
 
-const logger = createLogger(LoggerCategory.CHAT_UI);
 type ReviewChangesNotification = (message: string) => Promise<unknown>;
 
 export interface ReviewChangesActionDependencies {
@@ -140,6 +139,6 @@ async function showRevertFailure(
     try {
         await notify(warning);
     } catch (notificationError) {
-        logger.error("Failed to show Logseq uncommitted-change revert warning", notificationError);
+        logger.warn("Failed to show Logseq uncommitted-change revert warning", notificationError);
     }
 }

@@ -2,11 +2,9 @@ import {useAui} from "@assistant-ui/react";
 import {useCallback} from "react";
 import {findLastLogseqReversibleTransactionTracker} from "src/chat-app/tools/transaction/getLastLogseqReversibleTransactionTracker";
 import {getErrorMessageFromErrObj} from "src/chat-app/utils/getErrorMessageFromErrObj";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {showConfirmModal} from "src/ui/launchers/showConfirmModal";
 import {usePersistLogseqTrackerArtifact} from "./usePersistLogseqTrackerArtifact";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 const BRANCH_SWITCH_CONFIRMATION_MESSAGE =
     "The current branch has applied uncommitted changes. Do you want to revert them and switch branches?";
@@ -38,7 +36,7 @@ export function useLogseqAppliedChangesBranchGuard() {
         } catch (error) {
             revertErrorMessage = getErrorMessageFromErrObj(error);
             logger.error(
-                `Failed to revert applied uncommitted changes before branch switch: ${revertErrorMessage}`,
+                "Failed to revert applied uncommitted changes before branch switch",
                 error
             );
         }
@@ -73,9 +71,6 @@ async function showBranchSwitchError(message: string): Promise<void> {
             timeout: BRANCH_SWITCH_ERROR_NOTIFICATION_TIMEOUT_MS
         });
     } catch (notificationError) {
-        logger.error(
-            `Failed to show branch-switch error notification: ${message}`,
-            notificationError
-        );
+        logger.warn("Failed to show branch-switch error notification", notificationError);
     }
 }

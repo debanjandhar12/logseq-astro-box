@@ -34,8 +34,7 @@ vi.mock("../../../../src/core/stores/thread-store/ThreadStore", () => ({
     ThreadStore: {updateThread: vi.fn()}
 }));
 vi.mock("../../../../src/logger", () => ({
-    createLogger: () => ({error: vi.fn()}),
-    LoggerCategory: {CHAT_UI: "chat-ui"}
+    logger: {error: vi.fn()}
 }));
 
 function deferred<T>() {

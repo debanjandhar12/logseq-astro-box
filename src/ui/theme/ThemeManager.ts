@@ -1,7 +1,5 @@
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {LOGSEQ_THEME_VARIABLES} from "./constants";
-
-const logger = createLogger(LoggerCategory.OTHER_UI);
 
 /**
  * ThemeManager - Centralized theme variable management
@@ -20,12 +18,12 @@ export class ThemeManager {
             // @ts-ignore - logseq.UI.resolveThemeCssPropsVals is not in types
             const vals = await logseq.UI.resolveThemeCssPropsVals(LOGSEQ_THEME_VARIABLES);
             if (!vals) {
-                logger.warn("Theme variables not available, using defaults");
+                logger.warn("Theme variables not available; retaining existing styles");
                 return null;
             }
             return vals as Record<string, string>;
         } catch (error) {
-            logger.error("Failed to fetch theme variables:", error);
+            logger.warn("Failed to fetch theme variables; retaining existing styles", error);
             return null;
         }
     }

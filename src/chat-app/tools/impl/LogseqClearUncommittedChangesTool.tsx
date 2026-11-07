@@ -10,10 +10,8 @@ import {
 import {createLogseqReversibleTransactionTrackerArtifact} from "src/chat-app/tools/transaction/createLogseqReversibleTransactionTrackerArtifact";
 import {getLastLogseqReversibleTransactionTracker} from "src/chat-app/tools/transaction/getLastLogseqReversibleTransactionTracker";
 import {getErrorMessageFromErrObj} from "src/chat-app/utils/getErrorMessageFromErrObj";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {z} from "zod";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 const LogseqClearUncommittedChangesArgsZodObj = z.object({});
 

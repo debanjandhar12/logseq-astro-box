@@ -6,6 +6,7 @@ import {defineConfig, loadEnv} from "vite";
 import {nodePolyfills} from "vite-plugin-node-polyfills";
 import {bundleJSStringPlugin} from "./vite-plugins/bundleJSStringPlugin.ts";
 import {inlineSkillFilePlugin} from "./vite-plugins/inlineSkillFilePlugin.ts";
+import {logSourceLocationPlugin} from "./vite-plugins/logSourceLocationPlugin.ts";
 import {logseqDevPlugin} from "./vite-plugins/logseqDevPlugin.ts";
 import {logseqReactBridgePlugin} from "./vite-plugins/logseqReactBridgePlugin/index.ts";
 import {pyodideAssetsPlugin} from "./vite-plugins/pyodideAssetsPlugin.ts";
@@ -52,6 +53,7 @@ export default defineConfig(({mode}) => {
             }
         },
         plugins: [
+            logSourceLocationPlugin(),
             tailwindcss(),
             pyodideAssetsPlugin(),
             inlineSkillFilePlugin(),
@@ -118,6 +120,13 @@ export default defineConfig(({mode}) => {
             }
         },
         build: {
+            rolldownOptions: {
+                output: {
+                    codeSplitting: {
+                        groups: [{name: "tslog", test: /[\\/]node_modules[\\/]tslog[\\/]/}]
+                    }
+                }
+            },
             sourcemap: true,
             target: "esnext",
             minify: "oxc",

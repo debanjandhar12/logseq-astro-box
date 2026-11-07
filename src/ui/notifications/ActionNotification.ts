@@ -1,11 +1,9 @@
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {LogseqAppListeners} from "../../logseq/LogseqAppListeners";
-
-const logger = createLogger(LoggerCategory.MISC);
 
 interface ActionButton {
     name: string;
-    func: Function;
+    func: () => void;
 }
 
 export async function ActionNotification(
@@ -14,7 +12,7 @@ export async function ActionNotification(
     timeout?: number,
     icon?: string
 ): Promise<string> {
-    return new Promise<string>(async (resolve, reject) => {
+    return new Promise<string>((resolve, reject) => {
         const uniqueNotificationId =
             Math.random().toString(36).substring(2, 15) +
             Math.random().toString(36).substring(2, 15);
@@ -134,8 +132,12 @@ export async function ActionNotification(
             LogseqAppListeners.registerPluginUnloadListener(closeNotification);
         } catch (e) {
             logger.error("Failed to show action notification", e);
-            await logseq.UI.showMsg(msg, "success");
-            reject(e);
+            void Promise.resolve()
+                .then(() => logseq.UI.showMsg(msg, "success"))
+                .catch((notificationError) => {
+                    logger.error("Failed to show fallback action notification", notificationError);
+                })
+                .finally(() => reject(e));
         }
     });
 }

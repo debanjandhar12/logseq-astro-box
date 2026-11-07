@@ -27,12 +27,11 @@ import {
     type LogseqPrintedPageSnapshot,
     type LogseqReversibleTransactionTracker
 } from "src/core/logseq-reversible-transaction-tracker";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {Button} from "src/shadcn/radix-ui/button";
 import {showAIChangesReviewModal} from "src/ui/launchers/showAIChangesReviewModal";
 import {z} from "zod";
 
-const logger = createLogger(LoggerCategory.CHAT_UI);
 const DEFER_COMMIT_MESSAGE =
     "Changes not committed. User has decided he will commit later after further changes.";
 

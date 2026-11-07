@@ -1,10 +1,8 @@
 import type {AssistantClient, ModelContextProvider} from "@assistant-ui/react";
 import {useEffect, useMemo, useRef} from "react";
 import {parseTemplateString} from "../../core/template-engine";
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import mainSystemMessageTemplate from "../prompts/MAIN_SYSTEM_MESSAGE.md?inlineSkill";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 export function useAssistantModelContext(aui: AssistantClient): ModelContextProvider {
     const systemPromptRef = useRef<string | undefined>(undefined);

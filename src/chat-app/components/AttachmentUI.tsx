@@ -1,7 +1,7 @@
 import {AttachmentPrimitive, useAui, useAuiState} from "@assistant-ui/react";
 import {AlertCircleIcon, Loader2Icon} from "lucide-react";
 import type {FC} from "react";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {LogseqNavigator} from "src/logseq/LogseqNavigator";
 import {
     AttachmentPreviewDialog,
@@ -18,7 +18,6 @@ import {
 import {LOGSEQ_ATTACHMENT_TYPES} from "../runtime/LogseqAttachmentAdapter";
 import {getLogseqAttachmentIcon} from "../utils/getLogseqAttachmentIcon";
 
-const logger = createLogger(LoggerCategory.CHAT_UI);
 const NAVIGABLE_ATTACHMENT_TYPES = new Set<string>([
     LOGSEQ_ATTACHMENT_TYPES.block,
     LOGSEQ_ATTACHMENT_TYPES.page,

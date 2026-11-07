@@ -1,11 +1,9 @@
 import "@logseq/libs";
 import type {LSPluginBaseInfo} from "@logseq/libs/dist/LSPlugin";
 import AI_ICON from "../node_modules/@tabler/icons/icons/outline/robot-face.svg?raw";
-import {createLogger, LoggerCategory} from "./logger";
+import {logger} from "./logger";
 import {WindowParentBridge} from "./logseq/WindowParentBridge";
 import {showToolbarMenu} from "./ui/pages/LogseqAstroBoxToolbarMenu";
-
-const logger = createLogger(LoggerCategory.OTHER_UI);
 
 export function registerToolbar(baseInfo: LSPluginBaseInfo) {
     logseq.provideModel({

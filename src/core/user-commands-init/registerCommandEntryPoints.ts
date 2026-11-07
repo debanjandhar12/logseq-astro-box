@@ -1,4 +1,4 @@
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {showAICommandPaletteModal} from "../../ui/launchers/showAICommandPaletteModal";
 import {CommandFileStore} from "../stores/command-file-store/CommandFileStore";
 import type {CommandFileData} from "../stores/command-file-store/types";
@@ -14,8 +14,6 @@ import type {
     ContextMenuCommandInvocationContext,
     SlashCommandInvocationContext
 } from "./types";
-
-const logger = createLogger(LoggerCategory.MISC);
 
 export async function registerUserCommandEntryPoints(): Promise<void> {
     logseq.Editor.registerBlockContextMenuItem("Invoke AI Command", async ({uuid}) => {

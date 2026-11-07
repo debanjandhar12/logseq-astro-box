@@ -1,10 +1,8 @@
 import {LOGSEQ_DB_TRANSACTION_COMMAND_DELAY_MS} from "src/constants";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import type {BaseReversibleCommand, LogseqReversibleCommand} from "./commands";
 import {LogseqReversibleTransactionCommandQueue} from "./LogseqReversibleTransactionCommandQueue";
 import {LogseqReversibleTransactionOperationLockManager} from "./LogseqReversibleTransactionOperationLockManager";
-
-const logger = createLogger(LoggerCategory.MISC);
 
 export class LogseqReversibleTransactionExecutionError extends Error {
     public constructor(

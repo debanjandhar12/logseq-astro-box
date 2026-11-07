@@ -1,12 +1,11 @@
 import {useCallback, useEffect, useState} from "react";
 import type {ModelOption} from "src/chat-app/components/ModelSelector";
 import type {ReasoningEffort} from "src/core/ai-sdk/types";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {LogseqSettingAccessor} from "src/logseq/LogseqSettingAccessor";
 import type {PluginSettings} from "src/settings";
 
 const DEFAULT_REASONING_EFFORT: ReasoningEffort = "medium";
-const logger = createLogger(LoggerCategory.CHAT_UI);
 let settingsUpdateQueue = Promise.resolve();
 
 type ModelSelectionSettings = Pick<
@@ -52,10 +51,11 @@ export function usePersistedModelSelection(models: readonly ModelOption[]) {
                 }
             })
             .catch((error) => {
-                logger.error("Failed to persist model selector settings", {
-                    requestedSettings,
+                logger.error(
+                    "Failed to persist model selector settings",
+                    {settingKeys: Object.keys(requestedSettings)},
                     error
-                });
+                );
             });
     }, []);
 

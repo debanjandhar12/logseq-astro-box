@@ -4,6 +4,7 @@ import type {PluginSettings} from "../settings";
 
 export const MOCK_LOGSEQ_SETTINGS: PluginSettings = {
     disabled: false,
+    minimumLogLevel: "ERROR",
     jinaApiKey: "",
     providerConfigSetting: encodeProviderConfigs([
         {

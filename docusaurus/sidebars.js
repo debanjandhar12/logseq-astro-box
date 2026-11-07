@@ -9,7 +9,7 @@ const sidebars = {
         {
             type: "category",
             label: "Advanced",
-            items: ["advanced/sandboxed-environment"],
+            items: ["advanced/sandboxed-environment", "advanced/logging"],
         },
     ],
 };

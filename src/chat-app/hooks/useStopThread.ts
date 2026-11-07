@@ -1,9 +1,7 @@
 import {useAssistantRuntime, useAuiState} from "@assistant-ui/react";
 import {useState} from "react";
 import {type StopThreadRunResult, stopThreadRun} from "src/chat-app/runtime/thread-run";
-import {createLogger, LoggerCategory} from "src/logger";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
+import {logger} from "src/logger";
 
 /** Binds thread-run termination to the active thread and reports persistence failures to the user. */
 export function useStopThread(): {
@@ -30,14 +28,13 @@ export function useStopThread(): {
                     ...options
                 });
                 if (result.persistenceFailed) {
-                    logger.error("Failed to persist terminated chat state");
                     try {
                         await logseq.UI.showMsg(
                             "The chat was stopped, but its terminated state could not be saved",
                             "error"
                         );
                     } catch (notificationError) {
-                        logger.error("Failed to show chat termination error", notificationError);
+                        logger.warn("Failed to show chat termination error", notificationError);
                     }
                 }
                 return result;
@@ -46,7 +43,7 @@ export function useStopThread(): {
                 try {
                     await logseq.UI.showMsg("Failed to save the terminated chat state", "error");
                 } catch (notificationError) {
-                    logger.error("Failed to show chat termination error", notificationError);
+                    logger.warn("Failed to show chat termination error", notificationError);
                 }
                 return undefined;
             } finally {

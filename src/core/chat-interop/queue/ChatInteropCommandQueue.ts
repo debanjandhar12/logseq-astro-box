@@ -1,7 +1,5 @@
-import {createLogger, LoggerCategory} from "../../../logger";
+import {logger} from "../../../logger";
 import type {ChatRuntimeCommand} from "../types";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 type ChatRuntimeCommandHandler = (command: ChatRuntimeCommand) => Promise<void>;
 type Unsubscribe = () => void;

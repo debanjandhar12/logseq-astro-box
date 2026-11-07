@@ -1,11 +1,11 @@
 import type {SettingSchemaDesc} from "@logseq/libs/dist/LSPlugin";
-import _ from "lodash";
+import {LogLevel, type TLogLevelName} from "tslog";
 import {v4 as uuidv4} from "uuid";
 import {DONATE_ICON, LogseqModelAction} from "./constants";
 import {DEFAULT_OPENAI_COMPATIBLE_BASE_URL} from "./core/ai-sdk/provider-config/constants";
 import {encodeProviderConfigs} from "./core/ai-sdk/provider-config/providerConfigCodec";
 import {ProviderTypeEnum, type ReasoningEffort} from "./core/ai-sdk/types";
-import {LoggerCategory, updateLoggerLevels} from "./logger";
+import {logger, resolveMinLogLevel} from "./logger";
 import {LogseqSettingAccessor} from "./logseq/LogseqSettingAccessor";
 import {showCommandEditorModal} from "./ui/launchers/showCommandEditorModal";
 import {showProviderConfigModal} from "./ui/launchers/showProviderConfigModal";
@@ -37,7 +37,7 @@ export interface PluginSettings {
     globalAgentInstruction?: string;
     openChatInSidebar?: boolean;
     jinaApiKey?: string;
-    debug?: LoggerCategory[];
+    minimumLogLevel?: TLogLevelName;
     // used as storage during runtime
     lastWelcomeVersion?: string;
     selectedModelId?: string;
@@ -153,22 +153,27 @@ export const addSettingsToLogseq = async () => {
             default: null
         },
         {
-            key: "debug",
+            key: "minimumLogLevel",
             type: "enum",
-            default: [],
-            title: "Enable info-level logging for categories? (Recommended: None)",
-            enumChoices: Object.values(LoggerCategory),
-            enumPicker: "checkbox",
+            default: LogLevel[LogLevel.ERROR],
+            title: "Minimum Logging Level (Recommended: ERROR)",
+            enumChoices: Object.values(LogLevel).filter(
+                (level): level is TLogLevelName =>
+                    typeof level === "string" && LogLevel[level] >= LogLevel.DEBUG
+            ),
+            enumPicker: "select",
             description:
-                "Select the categories to enable info-level logging for. Warnings and errors are always shown."
+                "Show messages at this level and above. Choose DEBUG for troubleshooting or WARN to include recoverable issues."
         }
     ];
     LogseqSettingAccessor.useSettingsSchema(settingsTemplate as SettingSchemaDesc[]);
+    logger.setMinLevel(
+        resolveMinLogLevel(LogseqSettingAccessor.getPluginSettings()?.minimumLogLevel)
+    );
     LogseqSettingAccessor.registerSettingsChangeListener(
         (newSettings: PluginSettings, oldSettings: PluginSettings) => {
-            // Handle debug category changes - update logger levels
-            if (!_.isEqual(newSettings.debug, oldSettings.debug)) {
-                updateLoggerLevels();
+            if (newSettings.minimumLogLevel !== oldSettings.minimumLogLevel) {
+                logger.setMinLevel(resolveMinLogLevel(newSettings.minimumLogLevel));
             }
         }
     );
@@ -183,6 +188,11 @@ export const addSettingsToLogseq = async () => {
 
         [data-id="${logseq.baseInfo.id}"] .cp__plugins-settings-inner [data-key="providerConfigSetting"] {
             display: none;
+        }
+
+        [data-id="${logseq.baseInfo.id}"] .cp__plugins-settings-inner [data-key="minimumLogLevel"] select {
+            width: 100%;
+            box-sizing: border-box;
         }
     `);
 };

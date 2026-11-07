@@ -1,6 +1,6 @@
 import type {ExportedMessageRepository, ThreadRuntime} from "@assistant-ui/react";
 import {ThreadStore} from "src/core/stores/thread-store/ThreadStore";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import pkg from "../../../../package.json";
 import {isThreadRunActive, requestThreadRunStop} from "./ThreadRunTracker";
 import {
@@ -17,7 +17,6 @@ export interface StopThreadRunResult {
 
 const pendingStops = new Map<string, Promise<void>>();
 const RUN_END_TIMEOUT_MS = 10_000;
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 /**
  * Stops the current turn. Same-thread callers run sequentially through cancellation and persistence
@@ -79,7 +78,11 @@ async function stopThreadRunOnce(options: {
         });
         return {didStop: true};
     } catch (error) {
-        logger.error("Failed to persist terminated chat state", error);
+        logger.error(
+            "Failed to persist terminated chat state",
+            {threadId: options.threadId},
+            error
+        );
         return {didStop: true, persistenceFailed: true};
     }
 }

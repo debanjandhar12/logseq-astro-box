@@ -9,10 +9,8 @@ import {
     SendComposerCommand,
     SetComposerTextCommand
 } from "../../core/chat-interop";
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {createLogseqAttachmentFromUuid} from "../runtime/LogseqAttachmentAdapter";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 export function useChatCommandHandler(aui: AssistantClient): void {
     useEffect(() => {

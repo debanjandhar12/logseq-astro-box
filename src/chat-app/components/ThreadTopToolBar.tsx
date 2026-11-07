@@ -8,7 +8,7 @@ import {getThreadMessageTokenUsage} from "@assistant-ui/react-ai-sdk";
 import {DevToolsPanel} from "@assistant-ui/react-devtools";
 import {ArrowLeftIcon, HistoryIcon, MoreHorizontalIcon, PlusIcon, XIcon} from "lucide-react";
 import {type FC, useContext, useRef, useState} from "react";
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {ContextDisplay} from "../../shadcn/assistant-ui/context-display";
 import {TooltipIconButton} from "../../shadcn/assistant-ui/tooltip-icon-button";
 import {Button} from "../../shadcn/radix-ui/button";
@@ -18,8 +18,6 @@ import {ChatPageExporter} from "../export/ChatPageExporter";
 import {ReviewChangesDisplay} from "./review-changes/ReviewChangesDisplay";
 
 const DEFAULT_MODEL_CONTEXT_WINDOW = 128_000;
-const logger = createLogger(LoggerCategory.CHAT_UI);
-
 interface ThreadTopToolBarProps {
     isHistoryVisible: boolean;
     onBackToThread: () => void;
@@ -199,7 +197,7 @@ async function notify(message: string, type: "success" | "error"): Promise<void>
     try {
         await logseq.UI.showMsg(message, type);
     } catch (error) {
-        logger.error("Failed to show chat toolbar notification", {message, type, error});
+        logger.warn("Failed to show chat toolbar notification", {type}, error);
     }
 }
 

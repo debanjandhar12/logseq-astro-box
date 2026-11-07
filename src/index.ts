@@ -14,7 +14,7 @@ import {
 } from "./core/chat-interop";
 import {initBuiltInSkillFiles} from "./core/skill-init";
 import {initBuiltInCommandFiles, registerUserCommandEntryPoints} from "./core/user-commands-init";
-import {createLogger, LoggerCategory, updateLoggerLevels} from "./logger";
+import {logger} from "./logger";
 import {LogseqAppInfoFetcher} from "./logseq/LogseqAppInfoFetcher";
 import {LogseqAppListeners} from "./logseq/LogseqAppListeners";
 import {LogseqHttpProxy} from "./logseq/LogseqHttpProxy";
@@ -25,8 +25,6 @@ import {registerToolbar} from "./registerToolbar";
 import {addSettingsToLogseq} from "./settings";
 import {showButtonModal} from "./ui";
 import {UI} from "./ui/UI";
-
-const logger = createLogger(LoggerCategory.MISC);
 
 async function main(baseInfo: LSPluginBaseInfo) {
     // Check db version or not
@@ -49,7 +47,6 @@ async function main(baseInfo: LSPluginBaseInfo) {
         showAIChat: () => new OpenAIChatCommand().execute()
     });
     registerToolbar(baseInfo);
-    updateLoggerLevels();
     await addSettingsToLogseq();
 
     // Init various modules
@@ -100,7 +97,8 @@ async function main(baseInfo: LSPluginBaseInfo) {
         );
     }
     logseq.updateSettings({lastWelcomeVersion: pkg.version});
+    logger.debug("Plugin initialized", {version: pkg.version});
 }
 
 // Bootstrap
-logseq.ready(main).catch((e) => logger.error("Failed to initialize plugin", e));
+logseq.ready(main).catch((e) => logger.fatal("Failed to initialize plugin", e));

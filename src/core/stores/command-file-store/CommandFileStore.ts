@@ -1,9 +1,7 @@
-import {createLogger, LoggerCategory} from "../../../logger";
+import {logger} from "../../../logger";
 import {LogseqPluginStorageManager} from "../../../logseq/LogseqPluginStorageManager";
 import {parseCommandFile} from "../../command-parser/parseCommandFile";
 import type {CommandFileData} from "./types";
-
-const logger = createLogger(LoggerCategory.PLUGIN_STORAGE);
 
 export class CommandFileStore {
     public static readonly groupName = "commands";

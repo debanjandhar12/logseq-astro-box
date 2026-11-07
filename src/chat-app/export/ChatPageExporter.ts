@@ -1,6 +1,6 @@
 import type {ThreadMessage, ToolCallMessagePart} from "@assistant-ui/react";
 import type {BlockEntity, PageEntity} from "@logseq/libs/dist/LSPlugin";
-import {createLogger, LoggerCategory} from "../../logger";
+import {logger} from "../../logger";
 import {LogseqEditor} from "../../logseq/LogseqEditor";
 import {LogseqNavigator} from "../../logseq/LogseqNavigator";
 
@@ -36,8 +36,6 @@ export interface ChatPageExportRequest {
     messages: readonly ThreadMessage[];
 }
 
-const logger = createLogger(LoggerCategory.CHAT_UI);
-
 export class ChatPageExporter {
     private static readonly defaultDependencies: ChatPageExporterDependencies = {
         getPage: LogseqEditor.getPage.bind(LogseqEditor),
@@ -50,7 +48,7 @@ export class ChatPageExporter {
         removeBlockIcon: LogseqEditor.removeBlockIcon.bind(LogseqEditor),
         setBlockCollapsed: LogseqEditor.setBlockCollapsed.bind(LogseqEditor),
         navigateToBlock: LogseqNavigator.goToBlock.bind(LogseqNavigator),
-        logError: (message, context) => logger.error(message, context)
+        logError: (message, {threadId, error}) => logger.error(message, {threadId}, error)
     };
 
     static async exportThread(

@@ -1,12 +1,11 @@
 import React from "react";
 import {App} from "../../../chat-app/App";
-import {createLogger, LoggerCategory} from "../../../logger";
+import {logger} from "../../../logger";
 import {LogseqAppInfoFetcher} from "../../../logseq/LogseqAppInfoFetcher";
 import {LogseqSettingAccessor} from "../../../logseq/LogseqSettingAccessor";
 import {showAIChatModal} from "../../../ui";
 import type {ChatCommand} from "../types";
 
-const logger = createLogger(LoggerCategory.CHAT_UI);
 const sidebarRendererKey = "logseq-astro-box-ui-sidebar";
 const sidebarPageName = `_sidebar.${sidebarRendererKey}`;
 

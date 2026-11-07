@@ -1,9 +1,7 @@
 import AsyncLock from "async-lock";
-import {createLogger, LoggerCategory} from "../../../logger";
+import {logger} from "../../../logger";
 import {LogseqPluginStorageManager} from "../../../logseq/LogseqPluginStorageManager";
 import type {ThreadFileData} from "./types";
-
-const logger = createLogger(LoggerCategory.PLUGIN_STORAGE);
 
 export type ThreadUpdate<TResult> =
     | {type: "save"; threadData: ThreadFileData; result: TResult}

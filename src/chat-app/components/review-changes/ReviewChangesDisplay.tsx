@@ -1,14 +1,12 @@
 import {useAssistantRuntime, useAuiState} from "@assistant-ui/react";
 import {GitCommitIcon, Trash2Icon, Undo2Icon} from "lucide-react";
 import {type FC, useMemo, useState} from "react";
-import {createLogger, LoggerCategory} from "src/logger";
+import {logger} from "src/logger";
 import {cn} from "src/shadcn/lib/utils";
 import {Button} from "src/shadcn/radix-ui/button";
 import {Popover, PopoverContent, PopoverTrigger} from "src/shadcn/radix-ui/popover";
 import {revertAndDiscardReviewChanges, revertAndKeepReviewChanges} from "./reviewChangesActions";
 import {getReviewChangesLifecycleLabel, getReviewChangesSummary} from "./reviewChangesSelectors";
-
-const logger = createLogger(LoggerCategory.CHAT_UI);
 
 export interface ReviewChangesDisplayProps {
     className?: string;
@@ -116,7 +114,7 @@ async function showOperationError(operation: string, error: unknown): Promise<vo
     try {
         await logseq.UI.showMsg(operation, "error");
     } catch (notificationError) {
-        logger.error(
+        logger.warn(
             `Failed to show uncommitted-change operation error: ${operation}`,
             notificationError
         );

@@ -1,4 +1,4 @@
-import {createLogger, LoggerCategory} from "../../../logger";
+import {logger} from "../../../logger";
 import {LogseqPluginStorageManager as Storage} from "../../../logseq/LogseqPluginStorageManager";
 import {
     assertRelativeStoragePath,
@@ -18,8 +18,6 @@ import type {
 } from "./types";
 import {validateSkillFileForSave} from "./validation/validateSkillFileForSave";
 import {validateSkillMutation} from "./validation/validateSkillMutation";
-
-const logger = createLogger(LoggerCategory.PLUGIN_STORAGE);
 
 /** Skill folders and their text resources, independent of model/UI policy. */
 export class SkillStore {
