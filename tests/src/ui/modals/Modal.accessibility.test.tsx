@@ -8,6 +8,7 @@ import {ModalHeader, SimpleModalHeader} from "../../../../src/ui/modals/core/Mod
 import {InputModalComponent} from "../../../../src/ui/modals/InputModal";
 import {SelectionModalComponent} from "../../../../src/ui/modals/SelectionModal";
 import {AICommandPaletteModalComponent} from "../../../../src/ui/pages/AICommandPaletteModal/AICommandPaletteModal";
+import {UI} from "../../../../src/ui/UI";
 
 vi.mock("../../../../src/ui/UI", () => ({
     UI: {getModalCount: () => 1, getActiveModal: () => null, hideModal: vi.fn()}
@@ -31,6 +32,7 @@ const setOpen = vi.fn();
 const consumerProps = {resolve: vi.fn(), reject: vi.fn()};
 
 beforeEach(() => {
+    vi.clearAllMocks();
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.append(container);
@@ -62,6 +64,78 @@ function linkedTitle(panel: HTMLElement) {
     expect(panel.contains(title)).toBe(true);
     return title;
 }
+
+function closeButtonWithTablerIcon() {
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+    expect(button).not.toBeNull();
+    const svg = button.querySelector("svg.icon-tabler-x");
+    expect(svg).not.toBeNull();
+    expect(svg.getAttribute("width")).toBe("24");
+    expect(svg.getAttribute("height")).toBe("24");
+    expect(svg.getAttribute("stroke")).toBe("currentColor");
+    expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
+    return button;
+}
+
+test("the modal close button has a decorative Tabler icon and preserves its close flow", async () => {
+    const onClose = vi.fn();
+    await render(
+        <Modal open setOpen={setOpen} onClose={onClose}>
+            <ModalHeader title="Closable dialog" />
+        </Modal>
+    );
+
+    const button = closeButtonWithTablerIcon();
+    await act(async () => button.click());
+    expect(setOpen).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(UI.hideModal).toHaveBeenCalledExactlyOnceWith();
+});
+
+test("the modal close button stays hidden when disabled", async () => {
+    await render(
+        <Modal open setOpen={setOpen} hasCloseButton={false}>
+            <ModalHeader title="Dialog without a close button" />
+        </Modal>
+    );
+
+    expect(container.querySelector('button[aria-label="Close"]')).toBeNull();
+});
+
+test("the header close button has a decorative Tabler icon and delegates to its callback", async () => {
+    const onClose = vi.fn();
+    await render(
+        <Modal open setOpen={setOpen} hasCloseButton={false}>
+            <ModalHeader title="Closable header" onClose={onClose} />
+        </Modal>
+    );
+
+    const button = closeButtonWithTablerIcon();
+    await act(async () => button.click());
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(setOpen).not.toHaveBeenCalled();
+    expect(UI.hideModal).not.toHaveBeenCalled();
+});
+
+test.each([
+    {showCloseButton: false, withOnClose: true},
+    {showCloseButton: true, withOnClose: false}
+])("the header close button stays hidden with showCloseButton=$showCloseButton and withOnClose=$withOnClose", async ({
+    showCloseButton,
+    withOnClose
+}) => {
+    await render(
+        <Modal open setOpen={setOpen} hasCloseButton={false}>
+            <ModalHeader
+                title="Header without a close button"
+                showCloseButton={showCloseButton}
+                onClose={withOnClose ? vi.fn() : undefined}
+            />
+        </Modal>
+    );
+
+    expect(container.querySelector('button[aria-label="Close"]')).toBeNull();
+});
 
 test("the dialog panel is named by its heading, excluding decorative icon and close controls", async () => {
     await render(
