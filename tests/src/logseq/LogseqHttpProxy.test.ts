@@ -1,12 +1,14 @@
 import {afterEach, describe, expect, test, vi} from "vitest";
 import {LOGSEQ_PROXY_FINAL_URL_HEADER, LogseqHttpProxy} from "../../../src/logseq/LogseqHttpProxy";
+import {WindowParentBridge} from "../../../src/logseq/WindowParentBridge";
 
 type ProxyInternals = {
+    originalFetch: typeof fetch | null;
     experRequest(options: {
         url: string;
         method: "GET";
         headers: Record<string, string>;
-        returnType: "text";
+        returnType: "text" | "arraybuffer";
         signal: AbortSignal;
     }): Promise<unknown>;
     fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
@@ -51,6 +53,102 @@ describe("LogseqHttpProxy Vite browser transport", () => {
             await internals.fetchInBrowserTest(url);
             expect(fetch).toHaveBeenLastCalledWith(url, undefined);
         }
+    });
+});
+
+describe("LogseqHttpProxy asset routing", () => {
+    const originalFetch = proxy.originalFetch;
+    const originalHost = WindowParentBridge.getWindow();
+    const assetUrl = "assets:///graph/assets/image%20one.png";
+    const blobUrl = "blob:https://logseq.test/image";
+
+    afterEach(() => {
+        proxy.originalFetch = originalFetch;
+        WindowParentBridge.init(originalHost);
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    test.each([
+        assetUrl,
+        new URL(assetUrl),
+        new Request(assetUrl)
+    ])("routes desktop asset input %s to the renderer even without exper_request", async (input) => {
+        vi.stubGlobal("logseq", {});
+        const response = new Response(new Uint8Array([0, 255, 128]));
+        const hostFetch = vi.fn().mockResolvedValue(response);
+        const host = {fetch: hostFetch};
+        WindowParentBridge.init(host as unknown as Window);
+        const pluginFetch = vi.fn();
+        proxy.originalFetch = pluginFetch;
+        const init = {signal: new AbortController().signal, cache: "no-store"} as const;
+
+        const result = await proxy.fetch(input, init);
+
+        expect(hostFetch).toHaveBeenCalledExactlyOnceWith(input, init);
+        expect(hostFetch.mock.contexts[0]).toBe(host);
+        expect(pluginFetch).not.toHaveBeenCalled();
+        expect(result).toBe(response);
+        expect(new Uint8Array(await result.arrayBuffer())).toEqual(new Uint8Array([0, 255, 128]));
+    });
+
+    test.each([
+        {label: "the plugin window", host: window},
+        {label: "a host without fetch", host: {} as Window}
+    ])("uses original fetch when the asset host is $label", async ({host}) => {
+        const exec = vi.fn();
+        vi.stubGlobal("logseq", {_execCallableAPIAsync: exec});
+        WindowParentBridge.init(host);
+        const response = new Response("asset");
+        const pluginFetch = vi.fn().mockResolvedValue(response);
+        proxy.originalFetch = pluginFetch;
+
+        await expect(proxy.fetch(assetUrl)).resolves.toBe(response);
+        expect(pluginFetch).toHaveBeenCalledExactlyOnceWith(assetUrl, undefined);
+        expect(exec).not.toHaveBeenCalled();
+    });
+
+    test("does not retry a failed renderer request through either other transport", async () => {
+        const exec = vi.fn();
+        vi.stubGlobal("logseq", {_execCallableAPIAsync: exec});
+        const error = new DOMException("Aborted", "AbortError");
+        const host = {fetch: vi.fn().mockRejectedValue(error)};
+        WindowParentBridge.init(host as unknown as Window);
+        const pluginFetch = vi.fn();
+        proxy.originalFetch = pluginFetch;
+
+        await expect(proxy.fetch(assetUrl)).rejects.toBe(error);
+        expect(pluginFetch).not.toHaveBeenCalled();
+        expect(exec).not.toHaveBeenCalled();
+    });
+
+    test("uses binary exper_request for blob URLs when available", async () => {
+        vi.stubGlobal("logseq", {_execCallableAPIAsync: vi.fn()});
+        const request = vi.spyOn(proxy, "experRequest").mockResolvedValue([0, 255, 128]);
+        const pluginFetch = vi.fn();
+        proxy.originalFetch = pluginFetch;
+
+        const response = await proxy.fetch(blobUrl);
+
+        expect(request).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({url: blobUrl, method: "GET", returnType: "arraybuffer"})
+        );
+        expect(pluginFetch).not.toHaveBeenCalled();
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([0, 255, 128]));
+    });
+
+    test.each([
+        {url: blobUrl, exec: undefined},
+        {url: "data:text/plain,hello", exec: vi.fn()}
+    ])("keeps $url on original fetch when it cannot be proxied", async ({url, exec}) => {
+        vi.stubGlobal("logseq", {_execCallableAPIAsync: exec});
+        const response = new Response("original");
+        const pluginFetch = vi.fn().mockResolvedValue(response);
+        proxy.originalFetch = pluginFetch;
+
+        await expect(proxy.fetch(url)).resolves.toBe(response);
+        expect(pluginFetch).toHaveBeenCalledExactlyOnceWith(url, undefined);
+        if (exec) expect(exec).not.toHaveBeenCalled();
     });
 });
 

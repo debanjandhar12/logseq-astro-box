@@ -65,6 +65,16 @@ export class WindowParentBridge {
     }
 
     /**
+     * Read through the host renderer's asset protocol handler. Return null when
+     * there is no separate host fetch; the plugin window's patched fetch would recurse.
+     */
+    static fetchFromHost(input: RequestInfo | URL, init?: RequestInit): Promise<Response> | null {
+        const host = WindowParentBridge.parentWindow;
+        if (!host || host === window || typeof host.fetch !== "function") return null;
+        return host.fetch(input, init);
+    }
+
+    /**
      * Dispatch a custom event on the parent window
      * @param eventName - Name of the event to dispatch
      * @param detail - Optional event detail data
@@ -121,19 +131,16 @@ export class WindowParentBridge {
     /**
      * Make an asset URL using Logseq's asset API
      * @param path - The asset path to convert
-     * @returns The full asset URL or the original path if API unavailable
+     * @returns The resolved URL or the normalized asset path if resolution fails
      */
     static async makeAssetUrl(path: string): Promise<string> {
-        if (path.startsWith("memory")) {
-            // In web db ver, all images are memory link, those does not work properly with makeUrl
-            path = path.replace(/^memory:\/[^/]+\/?/, ".");
-        }
-
-        let result = null;
+        // DB web's SDK needs a graph-relative reference to turn a memory URL into a blob URL.
+        const assetPath = path.replace(/^memory:\/+[^/]+\//i, "./");
         try {
-            result = await logseq.Assets.makeUrl(path);
-        } catch {}
-        return result || path;
+            return (await logseq.Assets.makeUrl(assetPath)) || assetPath;
+        } catch {
+            return assetPath;
+        }
     }
 
     /**

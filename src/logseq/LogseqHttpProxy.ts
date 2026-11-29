@@ -1,5 +1,6 @@
 import {LOGSEQ_HTTP_PROXY_TIMEOUT_MS} from "src/constants";
 import {LogseqAppInfoFetcher} from "src/logseq/LogseqAppInfoFetcher";
+import {WindowParentBridge} from "src/logseq/WindowParentBridge";
 
 type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 type ProxyReturnType = "text" | "arraybuffer";
@@ -20,8 +21,8 @@ export const LOGSEQ_PROXY_FINAL_URL_HEADER = "x-logseq-proxy-final-url";
 const TEST_HTTP_PROXY_PREFIX = "/__logseq_http_proxy";
 
 /**
- * Replaces window.fetch to avoid electron cross-origin restrictions.
- * Does not support streaming at the moment.
+ * Replaces window.fetch to avoid Electron cross-origin restrictions.
+ * Requests through exper_request are buffered; renderer fetches can stream.
  */
 export class LogseqHttpProxy {
     private static originalFetch: typeof fetch | null = null;
@@ -74,20 +75,24 @@ export class LogseqHttpProxy {
         });
     }
 
-    /**
-     * Fetch through Logseq's host-side exper_request proxy to bypass iframe CORS restrictions.
-     * The host proxy buffers responses, so this returns a normal non-streaming Response.
-     */
     private static async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
         const request = new Request(input, init);
         const urlStr = request.url;
         const returnType: ProxyReturnType = "arraybuffer";
 
-        if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) {
-            return LogseqHttpProxy.getOriginalFetch()(input, init);
+        if (urlStr.startsWith("assets:")) {
+            // Electron's exper_request cannot use the renderer's asset protocol handler.
+            return (
+                WindowParentBridge.fetchFromHost(input, init) ??
+                LogseqHttpProxy.getOriginalFetch()(input, init)
+            );
         }
 
-        if (!LogseqHttpProxy.hasExecCallableAPIAsync()) {
+        const canProxy =
+            urlStr.startsWith("http://") ||
+            urlStr.startsWith("https://") ||
+            urlStr.startsWith("blob:");
+        if (!canProxy || !LogseqHttpProxy.hasExecCallableAPIAsync()) {
             return LogseqHttpProxy.getOriginalFetch()(input, init);
         }
 
