@@ -7,14 +7,17 @@ import {
 import {
     type ApiKeyProviderConfig,
     type OAuthProviderConfig,
+    type ProviderConfig,
     ProviderTypeEnum
 } from "../../../../../src/core/ai-sdk/types";
+import {EncryptionService} from "../../../../../src/core/encryption-service/EncryptionService";
+import type {PluginSettings} from "../../../../../src/settings";
 
 const CODEX_UUID = "10000000-0000-4000-8000-000000000001";
 const API_UUID = "10000000-0000-4000-8000-000000000002";
 
 const mocks = vi.hoisted(() => ({
-    settings: {} as {providerConfigSetting?: string; selectedModelId?: string},
+    settings: {} as PluginSettings,
     updatePluginSettings: vi.fn()
 }));
 
@@ -49,42 +52,78 @@ function apiConfig(overrides: Partial<ApiKeyProviderConfig> = {}): ApiKeyProvide
     };
 }
 
+function seedConfigs(configs: ProviderConfig[]) {
+    mocks.settings.providerConfigSetting = EncryptionService.encryptUsingPluginSettingsKey(
+        encodeProviderConfigs(configs)
+    );
+}
+
 describe("ProviderConfigRepository", () => {
     beforeEach(() => {
-        mocks.settings = {};
+        mocks.settings = {disabled: false, pluginSettingsEncryptionKey: "ab".repeat(32)};
         mocks.updatePluginSettings.mockReset();
         mocks.updatePluginSettings.mockImplementation(async (patch) => {
             Object.assign(mocks.settings, patch);
         });
     });
 
-    test("reads the embedded provider configurations from settings", () => {
+    test("reads encrypted provider configurations from settings", () => {
         const configs = [oauthConfig(), apiConfig()];
-        mocks.settings.providerConfigSetting = encodeProviderConfigs(configs);
+        seedConfigs(configs);
 
         expect(ProviderConfigRepository.read()).toEqual(configs);
         mocks.settings.providerConfigSetting = undefined;
         expect(ProviderConfigRepository.read()).toEqual([]);
     });
 
-    test("updates only the target OAuth storage", async () => {
+    test("initializes the encrypted default only when no provider configurations are stored", async () => {
+        await ProviderConfigRepository.initializeDefaults();
+        const initial = mocks.settings.providerConfigSetting;
+        expect(ProviderConfigRepository.read()).toMatchObject([{name: "OpenCode Zen"}]);
+        expect(() => decodeProviderConfigs(initial)).toThrow();
+
+        await ProviderConfigRepository.initializeDefaults();
+        expect(mocks.settings.providerConfigSetting).toBe(initial);
+        expect(mocks.updatePluginSettings).toHaveBeenCalledTimes(1);
+    });
+
+    test("does not read or overwrite Base64-only settings without an explicit reset", async () => {
+        const legacyValue = encodeProviderConfigs([apiConfig()]);
+        mocks.settings.providerConfigSetting = legacyValue;
+
+        await ProviderConfigRepository.initializeDefaults();
+        expect(() => ProviderConfigRepository.read()).toThrow(
+            "Stored provider configurations are invalid"
+        );
+        await expect(ProviderConfigRepository.save([{config: apiConfig()}])).rejects.toThrow(
+            "Stored provider configurations are invalid"
+        );
+        expect(mocks.settings.providerConfigSetting).toBe(legacyValue);
+
+        await ProviderConfigRepository.reset();
+        expect(ProviderConfigRepository.read()).toMatchObject([{name: "OpenCode Zen"}]);
+        expect(() => decodeProviderConfigs(mocks.settings.providerConfigSetting)).toThrow();
+    });
+
+    test("updates only the target OAuth storage and encrypts the result", async () => {
         const codex = oauthConfig();
         const api = apiConfig();
-        mocks.settings.providerConfigSetting = encodeProviderConfigs([codex, api]);
+        seedConfigs([codex, api]);
 
         await ProviderConfigRepository.updateOAuthStorage(codex.uuid, (storage) => ({
             ...storage,
             accessToken: "access-2"
         }));
 
-        expect(decodeProviderConfigs(mocks.settings.providerConfigSetting ?? "")).toEqual([
+        expect(() => decodeProviderConfigs(mocks.settings.providerConfigSetting)).toThrow();
+        expect(ProviderConfigRepository.read()).toEqual([
             {...codex, oauthStorage: {...codex.oauthStorage, accessToken: "access-2"}},
             api
         ]);
     });
 
     test("rejects OAuth updates for missing and API-key providers", async () => {
-        mocks.settings.providerConfigSetting = encodeProviderConfigs([apiConfig()]);
+        seedConfigs([apiConfig()]);
 
         await expect(
             ProviderConfigRepository.updateOAuthStorage(API_UUID, (storage) => storage)
@@ -97,20 +136,20 @@ describe("ProviderConfigRepository", () => {
     test("preserves storage changed while an unmodified modal draft was open", async () => {
         const draft = oauthConfig();
         const refreshed = oauthConfig({oauthStorage: {accessToken: "access-2"}});
-        mocks.settings.providerConfigSetting = encodeProviderConfigs([refreshed]);
+        seedConfigs([refreshed]);
 
         await ProviderConfigRepository.save([
             {config: {...draft, models: [{id: "gpt-5.1", enabled: true}]}}
         ]);
 
-        expect(decodeProviderConfigs(mocks.settings.providerConfigSetting ?? "")).toEqual([
+        expect(ProviderConfigRepository.read()).toEqual([
             {...refreshed, models: [{id: "gpt-5.1", enabled: true}]}
         ]);
     });
 
     test("applies an explicit storage replacement", async () => {
         const codex = oauthConfig();
-        mocks.settings.providerConfigSetting = encodeProviderConfigs([codex]);
+        seedConfigs([codex]);
 
         await ProviderConfigRepository.save([
             {
@@ -126,7 +165,7 @@ describe("ProviderConfigRepository", () => {
     test("compare-and-set does not overwrite a concurrent OAuth refresh", async () => {
         const baseline = {accessToken: "access-1", refreshToken: "refresh-1"};
         const refreshed = oauthConfig({oauthStorage: {accessToken: "runtime-refresh"}});
-        mocks.settings.providerConfigSetting = encodeProviderConfigs([refreshed]);
+        seedConfigs([refreshed]);
 
         await ProviderConfigRepository.save([
             {
@@ -150,5 +189,32 @@ describe("ProviderConfigRepository", () => {
         await ProviderConfigRepository.save([{config: apiConfig()}]);
 
         expect(mocks.settings.selectedModelId).toBe(`${API_UUID}////gpt-5`);
+        expect(ProviderConfigRepository.read()).toEqual([apiConfig()]);
+        expect(() => decodeProviderConfigs(mocks.settings.providerConfigSetting)).toThrow();
+    });
+
+    test("waits for a settings write before rereading for a concurrent OAuth update", async () => {
+        seedConfigs([oauthConfig()]);
+        const firstWrite = Promise.withResolvers<void>();
+        mocks.updatePluginSettings.mockImplementationOnce(async (patch) => {
+            await firstWrite.promise;
+            Object.assign(mocks.settings, patch);
+        });
+
+        const first = ProviderConfigRepository.updateOAuthStorage(CODEX_UUID, (storage) => ({
+            ...storage,
+            accessToken: "access-2"
+        }));
+        const second = ProviderConfigRepository.updateOAuthStorage(CODEX_UUID, (storage) => ({
+            ...storage,
+            refreshToken: "refresh-2"
+        }));
+        expect(mocks.updatePluginSettings).toHaveBeenCalledTimes(1);
+        firstWrite.resolve();
+        await Promise.all([first, second]);
+
+        expect(ProviderConfigRepository.read()[0]).toMatchObject({
+            oauthStorage: {accessToken: "access-2", refreshToken: "refresh-2"}
+        });
     });
 });

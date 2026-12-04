@@ -6,8 +6,8 @@ import {
     DEFAULT_OPENAI_BASE_URL,
     DEFAULT_OPENAI_COMPATIBLE_BASE_URL
 } from "src/core/ai-sdk/provider-config/constants";
+import {ProviderConfigRepository} from "src/core/ai-sdk/provider-config/ProviderConfigRepository";
 import {isOAuthProviderConfig, ProviderTypeEnum} from "src/core/ai-sdk/types";
-import {LogseqSettingAccessor} from "src/logseq/LogseqSettingAccessor";
 import {WindowParentBridge} from "src/logseq/WindowParentBridge";
 import {LogseqButton} from "../../components/LogseqButton";
 import {LogseqCheckbox} from "../../components/LogseqCheckbox";
@@ -154,7 +154,7 @@ export const ProviderConfigModalComponent: React.FC<ProviderConfigModalProps> = 
         if (isResetting) return;
         setIsResetting(true);
         try {
-            await LogseqSettingAccessor.updatePluginSettings({providerConfigSetting: null});
+            await ProviderConfigRepository.reset();
             WindowParentBridge.reloadPlugin(logseq.baseInfo.id);
         } catch {
             setIsResetting(false);

@@ -6,12 +6,14 @@ import GITHUB_ICON from "../node_modules/@tabler/icons/icons/outline/brand-githu
 import HEART_ICON from "../node_modules/@tabler/icons/icons/outline/heart.svg?raw";
 import AI_ICON from "../node_modules/@tabler/icons/icons/outline/robot-face.svg?raw";
 import pkg from "./../package.json";
+import {ProviderConfigRepository} from "./core/ai-sdk/provider-config/ProviderConfigRepository";
 import {
     initAIChat,
     initContextMenu,
     initGraphChangePluginReloadHandler,
     OpenAIChatCommand
 } from "./core/chat-interop";
+import {EncryptionService} from "./core/encryption-service/EncryptionService";
 import {initBuiltInSkillFiles} from "./core/skill-init";
 import {initBuiltInCommandFiles, registerUserCommandEntryPoints} from "./core/user-commands-init";
 import {logger} from "./logger";
@@ -39,7 +41,11 @@ async function main(baseInfo: LSPluginBaseInfo) {
     await LogseqHttpProxy.init();
 
     // Initialize storage-backed resources before exposing UI that can use them.
+    LogseqAppListeners.init();
+    initGraphChangePluginReloadHandler();
     await LogseqPluginStorageManager.init();
+    await EncryptionService.init();
+    await ProviderConfigRepository.initializeDefaults();
 
     // Register UI and Commands
     await initAIChat();
@@ -51,8 +57,6 @@ async function main(baseInfo: LSPluginBaseInfo) {
 
     // Init various modules
     LogseqSettingAccessor.init();
-    LogseqAppListeners.init();
-    initGraphChangePluginReloadHandler();
     UI.init();
     await initBuiltInSkillFiles();
     await initBuiltInCommandFiles();
@@ -96,7 +100,9 @@ async function main(baseInfo: LSPluginBaseInfo) {
             {enableOutsideClickClose: false}
         );
     }
-    logseq.updateSettings({lastWelcomeVersion: pkg.version});
+    if (lastWelcomeVersion !== pkg.version) {
+        await LogseqSettingAccessor.updatePluginSettings({lastWelcomeVersion: pkg.version});
+    }
     logger.debug("Plugin initialized", {version: pkg.version});
 }
 

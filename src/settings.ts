@@ -1,10 +1,7 @@
 import type {SettingSchemaDesc} from "@logseq/libs/dist/LSPlugin";
 import {LogLevel, type TLogLevelName} from "tslog";
-import {v4 as uuidv4} from "uuid";
 import {DONATE_ICON, LogseqModelAction} from "./constants";
-import {DEFAULT_OPENAI_COMPATIBLE_BASE_URL} from "./core/ai-sdk/provider-config/constants";
-import {encodeProviderConfigs} from "./core/ai-sdk/provider-config/providerConfigCodec";
-import {ProviderTypeEnum, type ReasoningEffort} from "./core/ai-sdk/types";
+import type {ReasoningEffort} from "./core/ai-sdk/types";
 import {logger, resolveMinLogLevel} from "./logger";
 import {LogseqSettingAccessor} from "./logseq/LogseqSettingAccessor";
 import {showCommandEditorModal} from "./ui/launchers/showCommandEditorModal";
@@ -19,21 +16,12 @@ type SettingsButtonSchemaDesc = Omit<SettingSchemaDesc, "type"> & {
     buttonAction: string;
 };
 
-const DEFAULT_PROVIDER_CONFIG_SETTING = encodeProviderConfigs([
-    {
-        uuid: uuidv4(),
-        name: "OpenCode Zen",
-        type: ProviderTypeEnum.OPENAI_COMPATIBLE,
-        baseUrl: DEFAULT_OPENAI_COMPATIBLE_BASE_URL,
-        apiKey: "test",
-        models: [{id: "big-pickle", enabled: true}]
-    }
-]);
-
 // Type definitions for plugin settings
 export interface PluginSettings {
     disabled: boolean;
     providerConfigSetting?: string | null;
+    // Stored alongside the ciphertext; this is not a keychain.
+    pluginSettingsEncryptionKey?: string;
     globalAgentInstruction?: string;
     openChatInSidebar?: boolean;
     jinaApiKey?: string;
@@ -84,7 +72,7 @@ export const addSettingsToLogseq = async () => {
         {
             key: "providerConfigSetting",
             type: "string",
-            default: DEFAULT_PROVIDER_CONFIG_SETTING,
+            default: null,
             title: "Provider Configurations Storage",
             description: "Internal storage for provider configurations."
         },

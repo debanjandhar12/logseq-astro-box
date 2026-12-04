@@ -1,6 +1,14 @@
 import AsyncLock from "async-lock";
+import {v4 as uuidv4} from "uuid";
 import {LogseqSettingAccessor} from "../../../logseq/LogseqSettingAccessor";
-import {isOAuthProviderConfig, type OAuthProviderConfig, type ProviderConfig} from "../types";
+import {EncryptionService} from "../../encryption-service/EncryptionService";
+import {
+    isOAuthProviderConfig,
+    type OAuthProviderConfig,
+    type ProviderConfig,
+    ProviderTypeEnum
+} from "../types";
+import {DEFAULT_OPENAI_COMPATIBLE_BASE_URL} from "./constants";
 import {decodeProviderConfigs, encodeProviderConfigs} from "./providerConfigCodec";
 import {reconcileSelectedModelId} from "./selectedModelId";
 
@@ -25,8 +33,22 @@ class ProviderConfigRepositoryImpl {
     private readonly lock = new AsyncLock();
 
     read(): ProviderConfig[] {
-        const encoded = LogseqSettingAccessor.getPluginSettings().providerConfigSetting;
-        return encoded ? decodeProviderConfigs(encoded) : [];
+        return this.readConfigs(LogseqSettingAccessor.getPluginSettings().providerConfigSetting);
+    }
+
+    async initializeDefaults(): Promise<void> {
+        await this.lock.acquire("provider-configs", async () => {
+            const settings = LogseqSettingAccessor.getPluginSettings();
+            if (settings.providerConfigSetting == null) {
+                await this.writeDefaults(settings.selectedModelId);
+            }
+        });
+    }
+
+    async reset(): Promise<void> {
+        await this.lock.acquire("provider-configs", async () => {
+            await this.writeDefaults(LogseqSettingAccessor.getPluginSettings().selectedModelId);
+        });
     }
 
     async updateOAuthStorage(
@@ -35,16 +57,14 @@ class ProviderConfigRepositoryImpl {
     ): Promise<void> {
         await this.lock.acquire("provider-configs", async () => {
             const settings = LogseqSettingAccessor.getPluginSettings();
-            const configs = settings.providerConfigSetting
-                ? decodeProviderConfigs(settings.providerConfigSetting)
-                : [];
+            const configs = this.readConfigs(settings.providerConfigSetting);
             const config = configs.find((candidate) => candidate.uuid === providerUuid);
             if (!config || !isOAuthProviderConfig(config)) {
                 throw new Error("OAuth provider configuration is unavailable");
             }
             config.oauthStorage = update({...config.oauthStorage});
             await LogseqSettingAccessor.updatePluginSettings({
-                providerConfigSetting: encodeProviderConfigs(configs)
+                providerConfigSetting: this.encryptConfigs(configs)
             });
         });
     }
@@ -52,9 +72,7 @@ class ProviderConfigRepositoryImpl {
     async save(drafts: ProviderConfigSaveDraft[]): Promise<void> {
         await this.lock.acquire("provider-configs", async () => {
             const settings = LogseqSettingAccessor.getPluginSettings();
-            const currentConfigs = settings.providerConfigSetting
-                ? decodeProviderConfigs(settings.providerConfigSetting)
-                : [];
+            const currentConfigs = this.readConfigs(settings.providerConfigSetting);
             const currentByUuid = new Map(currentConfigs.map((config) => [config.uuid, config]));
             const configs = drafts.map(({config, oauthStorageMutation}) => {
                 if (!isOAuthProviderConfig(config)) return config;
@@ -72,11 +90,49 @@ class ProviderConfigRepositoryImpl {
                     )
                 } satisfies OAuthProviderConfig;
             });
-            await LogseqSettingAccessor.updatePluginSettings({
-                providerConfigSetting: encodeProviderConfigs(configs),
-                selectedModelId: reconcileSelectedModelId(settings.selectedModelId, configs)
-            });
+            await this.writeConfigs(configs, settings.selectedModelId);
         });
+    }
+
+    private readConfigs(encrypted: string | null | undefined): ProviderConfig[] {
+        if (encrypted == null) return [];
+        try {
+            return decodeProviderConfigs(
+                EncryptionService.decryptUsingPluginSettingsKey(encrypted)
+            );
+        } catch {
+            throw new Error("Stored provider configurations are invalid");
+        }
+    }
+
+    private encryptConfigs(configs: ProviderConfig[]): string {
+        return EncryptionService.encryptUsingPluginSettingsKey(encodeProviderConfigs(configs));
+    }
+
+    private async writeConfigs(
+        configs: ProviderConfig[],
+        selectedModelId: string | undefined
+    ): Promise<void> {
+        await LogseqSettingAccessor.updatePluginSettings({
+            providerConfigSetting: this.encryptConfigs(configs),
+            selectedModelId: reconcileSelectedModelId(selectedModelId, configs)
+        });
+    }
+
+    private async writeDefaults(selectedModelId: string | undefined): Promise<void> {
+        await this.writeConfigs(
+            [
+                {
+                    uuid: uuidv4(),
+                    name: "OpenCode Zen",
+                    type: ProviderTypeEnum.OPENAI_COMPATIBLE,
+                    baseUrl: DEFAULT_OPENAI_COMPATIBLE_BASE_URL,
+                    apiKey: "test",
+                    models: [{id: "big-pickle", enabled: true}]
+                }
+            ],
+            selectedModelId
+        );
     }
 
     private resolveOAuthStorage(
