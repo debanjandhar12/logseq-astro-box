@@ -61,7 +61,6 @@ export class CreatePageCommand extends BaseReversibleCommand<CreatePageCommandSt
                 return page;
             }
 
-            // @ts-ignore restorePage exists in unreleased Logseq APIs but is not in current plugin types.
             await logseq.Editor.restorePage(page.uuid);
 
             const rawPage = await logseq.Editor.getPage(page.uuid);

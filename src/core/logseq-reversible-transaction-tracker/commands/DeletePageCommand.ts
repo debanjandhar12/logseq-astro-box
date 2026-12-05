@@ -80,7 +80,6 @@ export class DeletePageCommand extends BaseReversibleCommand<DeletePageCommandSt
             throw new Error(`Page already exists: ${pageName}`);
         }
 
-        // @ts-ignore restorePage exists in unreleased Logseq APIs but is not in current plugin types.
         await logseq.Editor.restorePage(this.args.pageUuid);
         this.commandState.status = "new";
     }

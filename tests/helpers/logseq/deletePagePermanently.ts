@@ -1,9 +1,5 @@
 import type {EntityID, PageIdentity} from "@logseq/libs/dist/LSPlugin";
 
-type PermanentDeleteEditor = typeof logseq.Editor & {
-    deleteRecycledPagePermanently(page: PageIdentity | EntityID): Promise<boolean | null>;
-};
-
 /** Removes an active or recycled test page, tag, or property, including its children. */
 export async function deletePagePermanently(identity: PageIdentity | EntityID): Promise<void> {
     const property =
@@ -22,7 +18,6 @@ export async function deletePagePermanently(identity: PageIdentity | EntityID): 
         await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
-    const editor = logseq.Editor as PermanentDeleteEditor;
-    await editor.deleteRecycledPagePermanently(entity.uuid);
+    await logseq.Editor.deleteRecycledPagePermanently(entity.uuid);
     await new Promise((resolve) => setTimeout(resolve, 1000));
 }

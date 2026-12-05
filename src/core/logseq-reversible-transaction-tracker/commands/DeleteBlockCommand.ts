@@ -84,7 +84,6 @@ export class DeleteBlockCommand extends BaseReversibleCommand<DeleteBlockCommand
             throw new Error("Missing deleted block rollback state");
         }
 
-        // @ts-ignore restorePage exists in unreleased Logseq APIs but is not in current plugin types.
         await logseq.Editor.restorePage(temporaryPageUuid);
 
         const restoredPage = await logseq.Editor.getPage(temporaryPageUuid);

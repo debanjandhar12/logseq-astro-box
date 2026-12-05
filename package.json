@@ -51,7 +51,7 @@
         "@floating-ui/react": "^0.27.18",
         "@floating-ui/react-dom-original": "npm:@floating-ui/react-dom@2.1.7",
         "@lezer/highlight": "^1.2.3",
-        "@logseq/libs": "^0.3.3",
+        "@logseq/libs": "^0.3.6",
         "@noble/ciphers": "2.4.0",
         "@noble/hashes": "2.4.0",
         "@opencode-ai/sdk": "^1.18.18",

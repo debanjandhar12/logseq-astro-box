@@ -50,7 +50,6 @@ export class RestorePageCommand extends BaseReversibleCommand<RestorePageCommand
             throw new Error(`Page is not deleted: ${JSON.stringify(this.args.pageUuid)}`);
         }
 
-        // @ts-ignore restorePage exists in unreleased Logseq APIs but is not in current plugin types.
         await logseq.Editor.restorePage(page.uuid);
 
         const rawPage = await logseq.Editor.getPage(page.uuid);

@@ -8,14 +8,6 @@ import {showCommandEditorModal} from "./ui/launchers/showCommandEditorModal";
 import {showProviderConfigModal} from "./ui/launchers/showProviderConfigModal";
 import {showSkillEditorModal} from "./ui/launchers/showSkillEditorModal";
 
-// Remove when @logseq/libs includes the settings button schema.
-// Added temporarily until typing based on https://github.com/logseq/logseq/pull/13105 is released.
-type SettingsButtonSchemaDesc = Omit<SettingSchemaDesc, "type"> & {
-    type: "button";
-    buttonText: string;
-    buttonAction: string;
-};
-
 // Type definitions for plugin settings
 export interface PluginSettings {
     disabled: boolean;
@@ -45,7 +37,7 @@ export const addSettingsToLogseq = async () => {
         }
     });
 
-    const settingsTemplate: Array<SettingSchemaDesc | SettingsButtonSchemaDesc> = [
+    const settingsTemplate: SettingSchemaDesc[] = [
         {
             key: "donationHeading",
             title: "",
@@ -154,7 +146,7 @@ export const addSettingsToLogseq = async () => {
                 "Show messages at this level and above. Choose DEBUG for troubleshooting or WARN to include recoverable issues."
         }
     ];
-    LogseqSettingAccessor.useSettingsSchema(settingsTemplate as SettingSchemaDesc[]);
+    LogseqSettingAccessor.useSettingsSchema(settingsTemplate);
     logger.setMinLevel(
         resolveMinLogLevel(LogseqSettingAccessor.getPluginSettings()?.minimumLogLevel)
     );
