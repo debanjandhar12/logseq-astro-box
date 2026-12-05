@@ -5,7 +5,8 @@ export {
     COMMAND_FRONTMATTER_KEYS,
     COMMAND_INVOKE_LOCATION_TREE,
     COMMAND_INVOKE_LOCATIONS,
-    PAGE_CONTEXT_MENU_INVOKE_LOCATIONS
+    PAGE_CONTEXT_MENU_INVOKE_LOCATIONS,
+    PDF_CONTEXT_MENU_INVOKE_LOCATIONS
 } from "./constants";
 export {parseCommandFile} from "./parseCommandFile";
 export {readCommandFrontmatterValues} from "./readCommandFrontmatterValues";

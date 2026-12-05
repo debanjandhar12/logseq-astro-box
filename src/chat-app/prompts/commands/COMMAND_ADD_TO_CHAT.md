@@ -3,6 +3,7 @@ name: Add to Chat
 invoke-location:
   - Block Context Menu/Image
   - Block Context Menu/Pdf
+  - Block Context Menu/Pdf Highlight
   - Block Context Menu/Video
   - Block Context Menu/Flashcard
   - Block Context Menu/Math
@@ -11,6 +12,7 @@ invoke-location:
   - Page Context Menu/Property
   - Page Context Menu/Journal
   - Page Context Menu/Other Pages
+  - Pdf Context Menu/Pdf Highlight
 user-invocable: true
 built-in-command: true
 built-in-command-user-controllable: true

@@ -1,7 +1,8 @@
 import {
     BLOCK_CONTEXT_MENU_INVOKE_LOCATIONS,
     COMMAND_INVOKE_LOCATIONS,
-    PAGE_CONTEXT_MENU_INVOKE_LOCATIONS
+    PAGE_CONTEXT_MENU_INVOKE_LOCATIONS,
+    PDF_CONTEXT_MENU_INVOKE_LOCATIONS
 } from "../stores/command-file-store/types";
 import type {CommandFrontmatterFieldDefinition} from "./types";
 
@@ -14,6 +15,10 @@ export const COMMAND_INVOKE_LOCATION_TREE = [
         label: "Page Context Menu",
         children: PAGE_CONTEXT_MENU_INVOKE_LOCATIONS
     },
+    {
+        label: "Pdf Context Menu",
+        children: PDF_CONTEXT_MENU_INVOKE_LOCATIONS
+    },
     {label: "Logseq Command Center", value: "Logseq Command Center"},
     {label: "Block Slash Command", value: "Block Slash Command"}
 ] as const;
@@ -21,7 +26,8 @@ export const COMMAND_INVOKE_LOCATION_TREE = [
 export {
     BLOCK_CONTEXT_MENU_INVOKE_LOCATIONS,
     COMMAND_INVOKE_LOCATIONS,
-    PAGE_CONTEXT_MENU_INVOKE_LOCATIONS
+    PAGE_CONTEXT_MENU_INVOKE_LOCATIONS,
+    PDF_CONTEXT_MENU_INVOKE_LOCATIONS
 };
 
 export const COMMAND_FRONTMATTER_FIELDS = [

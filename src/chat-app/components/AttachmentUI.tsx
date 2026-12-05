@@ -15,7 +15,10 @@ import {
     TooltipProvider,
     TooltipTrigger
 } from "src/shadcn/radix-ui/tooltip";
-import {LOGSEQ_ATTACHMENT_TYPES} from "../runtime/LogseqAttachmentAdapter";
+import {
+    LOGSEQ_ATTACHMENT_TYPES,
+    PDF_HIGHLIGHT_SELECTION_ID_PREFIX
+} from "../runtime/LogseqAttachmentAdapter";
 import {getLogseqAttachmentIcon} from "../utils/getLogseqAttachmentIcon";
 
 const NAVIGABLE_ATTACHMENT_TYPES = new Set<string>([
@@ -33,13 +36,17 @@ const NAVIGABLE_ATTACHMENT_TYPES = new Set<string>([
  * (b) Reduced attachment width and prevented shrinking in scroll containers
  * (c) Change the ui style to pills instead of boxes.
  * (d) Shows current upstream upload and failure states.
+ * (e) Saved PDF highlights link to their blocks; temporary PDF selections do not.
  */
 export const AttachmentUI: FC = () => {
     const aui = useAui();
     const isComposer = aui.attachment.source !== "message";
     const attachmentId = useAuiState((s) => s.attachment.id);
     const attachmentType = useAuiState((s) => s.attachment.type);
-    const canNavigate = NAVIGABLE_ATTACHMENT_TYPES.has(attachmentType);
+    const canNavigate =
+        NAVIGABLE_ATTACHMENT_TYPES.has(attachmentType) ||
+        (attachmentType === LOGSEQ_ATTACHMENT_TYPES.pdfHighlight &&
+            !attachmentId.startsWith(PDF_HIGHLIGHT_SELECTION_ID_PREFIX));
 
     const typeLabel = useAuiState((s) => {
         const type = s.attachment.type;
@@ -60,6 +67,8 @@ export const AttachmentUI: FC = () => {
                 return "Logseq tag page";
             case LOGSEQ_ATTACHMENT_TYPES.pdf:
                 return "Logseq PDF";
+            case LOGSEQ_ATTACHMENT_TYPES.pdfHighlight:
+                return "PDF highlight";
             default:
                 return type;
         }

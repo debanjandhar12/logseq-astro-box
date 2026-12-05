@@ -4,7 +4,8 @@ import {CommandFileStore} from "../stores/command-file-store/CommandFileStore";
 import type {CommandFileData} from "../stores/command-file-store/types";
 import {
     classifyBlockCommandInvocationContext,
-    classifyPageCommandInvocationContext
+    classifyPageCommandInvocationContext,
+    classifyPdfHighlightCommandInvocationContext
 } from "./classifyCommandInvocationContext";
 import {commandMatchesInvocationContext} from "./commandMatchesInvocationContext";
 import {createUserCommand} from "./createUserCommand";
@@ -21,6 +22,9 @@ export async function registerUserCommandEntryPoints(): Promise<void> {
     });
     logseq.App.registerPageMenuItem("Invoke AI Command", async ({page}) => {
         await executeContextMenuCommand(() => classifyPageCommandInvocationContext(page));
+    });
+    logseq.Editor.registerHighlightContextMenuItem?.("Invoke AI Command", async (event) => {
+        await executeContextMenuCommand(() => classifyPdfHighlightCommandInvocationContext(event));
     });
     await registerSeparateContextMenuCommands();
 
@@ -69,6 +73,17 @@ async function registerSeparateContextMenuCommands(): Promise<void> {
                         commandFile
                     );
                 });
+            }
+            if (commandFile.invokeLocations.includes("Pdf Context Menu/Pdf Highlight")) {
+                logseq.Editor.registerHighlightContextMenuItem?.(
+                    commandFile.name,
+                    async (event) => {
+                        await executeContextMenuCommand(
+                            () => classifyPdfHighlightCommandInvocationContext(event),
+                            commandFile
+                        );
+                    }
+                );
             }
         } catch (error) {
             logger.error(`Failed to register separate AI command "${commandFile.name}"`, error);
@@ -119,7 +134,9 @@ async function registerSlashCommands(context: SlashCommandInvocationContext): Pr
 }
 
 async function executeContextMenuCommand(
-    classify: () => Promise<ContextMenuCommandInvocationContext>,
+    classify: () =>
+        | ContextMenuCommandInvocationContext
+        | Promise<ContextMenuCommandInvocationContext>,
     directCommandFile?: CommandFileData
 ): Promise<void> {
     try {

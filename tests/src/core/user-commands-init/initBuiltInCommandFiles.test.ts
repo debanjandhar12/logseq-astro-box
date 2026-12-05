@@ -31,6 +31,8 @@ describe("initBuiltInCommandFiles", () => {
     )("installs %s with the intended invocation settings", async (name) => {
         await initBuiltInCommandFiles();
         const command = (await CommandFileStore.getCommandFile(`${name}.md`))!;
+        const supportsPdfHighlights =
+            name === "Summarize Content" || name === "Translate to English";
 
         expect(command).toEqual(
             expect.objectContaining({
@@ -47,9 +49,13 @@ describe("initBuiltInCommandFiles", () => {
                         : name === "Evaluate Math"
                           ? ["Block Context Menu/Math"]
                           : [
+                                ...(supportsPdfHighlights
+                                    ? ["Block Context Menu/Pdf Highlight"]
+                                    : []),
                                 "Block Context Menu/Flashcard",
                                 "Block Context Menu/Other Blocks",
-                                "Page Context Menu/Other Pages"
+                                "Page Context Menu/Other Pages",
+                                ...(supportsPdfHighlights ? ["Pdf Context Menu/Pdf Highlight"] : [])
                             ]
             })
         );
@@ -65,6 +71,12 @@ describe("initBuiltInCommandFiles", () => {
             expect(prompt).toContain("SYMPY_INTEGRATION.py");
             expect(prompt).toContain("sympy==1.14.0");
             expect(prompt).toContain("SymPy Gamma");
+        }
+        if (supportsPdfHighlights) {
+            expect(prompt).toContain("reply in chat without changing Logseq");
+            expect(prompt).toContain(
+                "Highlight Block UUID as the target, never the PDF Asset Block UUID"
+            );
         }
     });
 
@@ -137,6 +149,7 @@ describe("initBuiltInCommandFiles", () => {
                 invokeLocations: [
                     "Block Context Menu/Image",
                     "Block Context Menu/Pdf",
+                    "Block Context Menu/Pdf Highlight",
                     "Block Context Menu/Video",
                     "Block Context Menu/Flashcard",
                     "Block Context Menu/Math",
@@ -144,7 +157,8 @@ describe("initBuiltInCommandFiles", () => {
                     "Page Context Menu/Tag",
                     "Page Context Menu/Property",
                     "Page Context Menu/Journal",
-                    "Page Context Menu/Other Pages"
+                    "Page Context Menu/Other Pages",
+                    "Pdf Context Menu/Pdf Highlight"
                 ]
             })
         );

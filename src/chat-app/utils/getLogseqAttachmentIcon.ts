@@ -3,6 +3,7 @@ import {
     FileIcon,
     FileTextIcon,
     HashIcon,
+    HighlighterIcon,
     ImageIcon,
     type LucideIcon,
     TextSelectIcon
@@ -23,6 +24,8 @@ export function getLogseqAttachmentIcon(type: string | null | undefined): Lucide
             return HashIcon;
         case LOGSEQ_ATTACHMENT_TYPES.pdf:
             return FileTextIcon;
+        case LOGSEQ_ATTACHMENT_TYPES.pdfHighlight:
+            return HighlighterIcon;
         default:
             return null;
     }

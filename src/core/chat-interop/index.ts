@@ -12,4 +12,4 @@ export {initAIChat} from "./initAIChat";
 export {initContextMenu} from "./initContextMenu";
 export {initGraphChangePluginReloadHandler} from "./initGraphChangePluginReloadHandler";
 export {ChatInteropCommandQueue} from "./queue/ChatInteropCommandQueue";
-export type {ChatCommand, ChatRuntimeCommand} from "./types";
+export type {ChatCommand, ChatRuntimeCommand, PdfHighlightAttachmentInput} from "./types";

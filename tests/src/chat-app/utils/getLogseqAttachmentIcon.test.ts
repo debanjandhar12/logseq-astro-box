@@ -1,11 +1,12 @@
-import {FileTextIcon, ImageIcon} from "lucide-react";
+import {FileTextIcon, HighlighterIcon, ImageIcon} from "lucide-react";
 import {describe, expect, test} from "vitest";
 import {getLogseqAttachmentIcon} from "../../../../src/chat-app/utils/getLogseqAttachmentIcon";
 
 describe("getLogseqAttachmentIcon", () => {
     test.each([
         ["image", ImageIcon],
-        ["logseq-pdf", FileTextIcon]
+        ["logseq-pdf", FileTextIcon],
+        ["logseq-pdf-highlight", HighlighterIcon]
     ])("maps %s to its icon", (type, expectedIcon) => {
         expect(getLogseqAttachmentIcon(type)).toBe(expectedIcon);
     });

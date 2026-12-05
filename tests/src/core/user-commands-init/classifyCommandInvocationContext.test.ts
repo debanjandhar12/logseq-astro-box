@@ -4,7 +4,8 @@ import {isFlashcardBlock} from "../../../../src/core/logseq-reversible-transacti
 import {isMathBlock} from "../../../../src/core/logseq-reversible-transaction-tracker/commands/utils/isMathBlock";
 import {
     classifyBlockCommandInvocationContext,
-    classifyPageCommandInvocationContext
+    classifyPageCommandInvocationContext,
+    classifyPdfHighlightCommandInvocationContext
 } from "../../../../src/core/user-commands-init/classifyCommandInvocationContext";
 import {LogseqEditor} from "../../../../src/logseq/LogseqEditor";
 
@@ -143,6 +144,46 @@ describe("classifyBlockCommandInvocationContext", () => {
         });
     });
 
+    test("classifies saved PDF text highlights separately from PDF assets", async () => {
+        stubBlock({
+            ...blockWith("An excerpt"),
+            ":logseq.property/ls-type": "annotation",
+            ":logseq.property.pdf/hl-page": 4
+        });
+
+        await expect(classifyBlockCommandInvocationContext("block-uuid")).resolves.toMatchObject({
+            locations: ["Block Context Menu/Pdf Highlight"],
+            pdfHighlight: {highlightBlockUuid: "block-uuid"}
+        });
+    });
+
+    test("recognizes a saved area highlight as both an image and a flashcard", async () => {
+        stubBlock({
+            ...blockWith("An annotation"),
+            properties: {
+                ":logseq.property/ls-type": "annotation",
+                ":logseq.property.pdf/hl-image": {id: 24}
+            }
+        });
+        vi.mocked(isFlashcardBlock).mockResolvedValue(true);
+
+        await expect(classifyBlockCommandInvocationContext("block-uuid")).resolves.toMatchObject({
+            locations: [
+                "Block Context Menu/Image",
+                "Block Context Menu/Pdf Highlight",
+                "Block Context Menu/Flashcard"
+            ]
+        });
+    });
+
+    test("does not match the highlight location based only on a page number", async () => {
+        stubBlock({...blockWith("Ordinary block"), ":logseq.property.pdf/hl-page": 4});
+
+        await expect(classifyBlockCommandInvocationContext("block-uuid")).resolves.toMatchObject({
+            locations: ["Block Context Menu/Other Blocks"]
+        });
+    });
+
     test("rejects missing blocks", async () => {
         stubBlock(blockWith("plain text"));
         vi.mocked(logseq.Editor.getBlock).mockResolvedValue(null);
@@ -167,6 +208,29 @@ describe("classifyBlockCommandInvocationContext", () => {
         await expect(classifyBlockCommandInvocationContext("block-uuid")).rejects.toThrow(
             "Page entities are excluded"
         );
+    });
+});
+
+describe("classifyPdfHighlightCommandInvocationContext", () => {
+    test("snapshots a temporary selection from a PDF opened via URL", () => {
+        const pdfUrl = "https://example.com/paper.pdf?token=abc123";
+        expect(
+            classifyPdfHighlightCommandInvocationContext({
+                pdfUrl,
+                content: {text: "An excerpt"},
+                pageNumber: 7
+            })
+        ).toEqual({
+            source: "pdf-context-menu",
+            locations: ["Pdf Context Menu/Pdf Highlight"],
+            pdfHighlight: {
+                assetBlockUuid: null,
+                highlightBlockUuid: null,
+                pdfUrl,
+                label: "An excerpt",
+                pageNumber: 7
+            }
+        });
     });
 });
 

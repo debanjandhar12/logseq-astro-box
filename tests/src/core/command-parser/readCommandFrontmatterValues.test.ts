@@ -18,7 +18,7 @@ describe("command frontmatter fields", () => {
             "builtInCommand",
             "builtInCommandUserControllable"
         ]);
-        expect(new Set(COMMAND_INVOKE_LOCATIONS).size).toBe(12);
+        expect(new Set(COMMAND_INVOKE_LOCATIONS).size).toBe(14);
     });
 
     test("exposes YAML keys by data key", () => {

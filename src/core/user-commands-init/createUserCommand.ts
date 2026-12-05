@@ -1,6 +1,7 @@
 import {
     AddAttachmentCommand,
     type ChatCommand,
+    ChatInteropCommandQueue,
     ClearComposerCommand,
     NewThreadCommand,
     OpenAIChatCommand,
@@ -21,6 +22,20 @@ export function createUserCommand(
         execute: async () => {
             // Rendering must succeed before any destructive composer operation is queued.
             const prompt = (await renderCommandFileTemplate(commandFile.content)).trim();
+            if ("pdfHighlight" in context && context.pdfHighlight) {
+                ChatInteropCommandQueue.enqueue({
+                    type: "invoke-pdf-highlight-command",
+                    payload: {
+                        highlight: context.pdfHighlight,
+                        prompt,
+                        newThread: commandFile.commandInvokeInNewThread,
+                        autoSend: commandFile.commandAutoSend
+                    }
+                });
+                await new OpenAIChatCommand().execute();
+                return;
+            }
+
             const steps: ChatCommand[] = [
                 ...(commandFile.commandInvokeInNewThread ? [new NewThreadCommand()] : []),
                 ...(commandFile.commandInvokeInNewThread ? [new ClearComposerCommand()] : []),

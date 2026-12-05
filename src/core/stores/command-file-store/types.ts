@@ -1,6 +1,7 @@
 export const BLOCK_CONTEXT_MENU_INVOKE_LOCATIONS = [
     "Block Context Menu/Image",
     "Block Context Menu/Pdf",
+    "Block Context Menu/Pdf Highlight",
     "Block Context Menu/Video",
     "Block Context Menu/Flashcard",
     "Block Context Menu/Math",
@@ -14,9 +15,12 @@ export const PAGE_CONTEXT_MENU_INVOKE_LOCATIONS = [
     "Page Context Menu/Other Pages"
 ] as const;
 
+export const PDF_CONTEXT_MENU_INVOKE_LOCATIONS = ["Pdf Context Menu/Pdf Highlight"] as const;
+
 export const COMMAND_INVOKE_LOCATIONS = [
     ...BLOCK_CONTEXT_MENU_INVOKE_LOCATIONS,
     ...PAGE_CONTEXT_MENU_INVOKE_LOCATIONS,
+    ...PDF_CONTEXT_MENU_INVOKE_LOCATIONS,
     "Logseq Command Center",
     "Block Slash Command"
 ] as const;

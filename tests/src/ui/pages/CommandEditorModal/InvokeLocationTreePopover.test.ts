@@ -61,11 +61,33 @@ describe("InvokeLocationTreePopover", () => {
         expect(onValueChange).toHaveBeenCalledWith([
             "Block Context Menu/Image",
             "Block Context Menu/Pdf",
+            "Block Context Menu/Pdf Highlight",
             "Block Context Menu/Video",
             "Block Context Menu/Flashcard",
             "Block Context Menu/Math",
             "Block Context Menu/Other Blocks"
         ]);
+    });
+
+    test("can select the PDF viewer highlight location independently", async () => {
+        const onValueChange = vi.fn();
+        await act(async () => {
+            root.render(React.createElement(InvokeLocationTreePopover, {value: [], onValueChange}));
+        });
+        await act(async () => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    'button[aria-label="Choose command invocation locations"]'
+                )
+                ?.click();
+        });
+        const pdfCategory = Array.from(container.querySelectorAll("label")).find(
+            (label) => label.textContent === "Pdf Context Menu"
+        );
+        expect(pdfCategory).toBeDefined();
+        await act(async () => pdfCategory?.querySelector("input")?.click());
+
+        expect(onValueChange).toHaveBeenCalledWith(["Pdf Context Menu/Pdf Highlight"]);
     });
 
     test("keeps built-in locations read-only", async () => {

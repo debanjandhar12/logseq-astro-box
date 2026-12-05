@@ -3,8 +3,8 @@ title: Commands
 ---
 
 Commands are reusable prompts stored inside the graph, one file per command. You can
-run one from a block or page context menu, the Logseq command center, or a block
-slash command, and edit them in the built-in Command Editor.
+run one from a block, page, or PDF context menu, the Logseq command center, or a
+block slash command, and edit them in the built-in Command Editor.
 
 ## Basic Directory Structure
 
@@ -36,11 +36,13 @@ frontmatter keys, boolean values, and template variables as you type.
 
 - `invoke-location` (required) lists where the command appears. Use the block
   context menu entries `Block Context Menu/Image`, `Block Context Menu/Pdf`,
+  `Block Context Menu/Pdf Highlight`,
   `Block Context Menu/Video`, `Block Context Menu/Flashcard`, `Block Context
   Menu/Math`, and `Block Context Menu/Other Blocks`; the page context menu entries
   `Page Context Menu/Tag`, `Page Context Menu/Property`, `Page Context Menu/Journal`,
-  and `Page Context Menu/Other Pages`; or the standalone entries `Logseq Command
-  Center` and `Block Slash Command`.
+  and `Page Context Menu/Other Pages`; the PDF viewer entry
+  `Pdf Context Menu/Pdf Highlight`; or the standalone entries
+  `Logseq Command Center` and `Block Slash Command`.
 - `user-invocable` (boolean, defaults to `true`) is the **Enabled** checkbox.
 - `command-invoke-in-new-thread` (boolean) starts a new thread instead of reusing the
   current one.

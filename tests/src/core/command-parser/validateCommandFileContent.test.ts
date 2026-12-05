@@ -50,6 +50,21 @@ describe("validateCommandFileContent", () => {
         expect(result.commandFile?.invokeLocations).toEqual(["Block Context Menu/Math"]);
     });
 
+    test("accepts both PDF highlight invoke locations", () => {
+        const result = validateCommandFileContent(`---
+name: Add PDF highlight
+invoke-location:
+  - Block Context Menu/Pdf Highlight
+  - Pdf Context Menu/Pdf Highlight
+---`);
+
+        expect(result.valid).toBe(true);
+        expect(result.commandFile?.invokeLocations).toEqual([
+            "Block Context Menu/Pdf Highlight",
+            "Pdf Context Menu/Pdf Highlight"
+        ]);
+    });
+
     test.each([true, false])("accepts command-auto-send: %s", (value) => {
         const result = validateCommandFileContent(
             createCommandSource(`command-auto-send: ${value}\n`)

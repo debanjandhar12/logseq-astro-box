@@ -1,10 +1,13 @@
 import type {CreateAttachment} from "@assistant-ui/react";
+import type {BlockEntity} from "@logseq/libs/dist/LSPlugin";
+import {isPdfHighlightBlock} from "src/core/logseq-reversible-transaction-tracker/commands/utils/isPdfHighlightBlock";
 import {LogseqEditor} from "src/logseq/LogseqEditor";
 import getUUIDFromBlock from "src/logseq/utils/getUUIDFromBlock";
 import {createBlockAttachment} from "./creators/createBlockAttachment";
 import {createImageAssetAttachment} from "./creators/createImageAssetAttachment";
 import {createPageAttachment} from "./creators/createPageAttachment";
 import {createPdfAssetAttachment} from "./creators/createPdfAssetAttachment";
+import {createPdfHighlightAttachment} from "./creators/createPdfHighlightAttachment";
 import {createPropertyPageAttachment} from "./creators/createPropertyPageAttachment";
 import {createTagPageAttachment} from "./creators/createTagPageAttachment";
 import type {LogseqEntity} from "./types";
@@ -12,6 +15,22 @@ import type {LogseqEntity} from "./types";
 export async function createLogseqAttachment(entity: LogseqEntity): Promise<CreateAttachment> {
     const uuid = getUUIDFromBlock(entity);
     if (!uuid) throw new Error("Cannot create a Logseq attachment without a UUID.");
+
+    const block = entity as BlockEntity;
+
+    if (isPdfHighlightBlock(block)) {
+        const highlight = await createPdfHighlightAttachment(
+            {
+                highlightBlockUuid: uuid,
+                assetBlockUuid: null,
+                pageNumber: null,
+                label: null,
+                pdfUrl: null
+            },
+            block
+        );
+        if (highlight) return highlight;
+    }
 
     if (LogseqEditor.isImageAssetBlock(entity)) {
         return await createImageAssetAttachment(entity, uuid);

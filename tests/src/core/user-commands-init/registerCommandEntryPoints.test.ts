@@ -1,4 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
+import {ChatInteropCommandQueue, OpenAIChatCommand} from "../../../../src/core/chat-interop";
+import * as commandParser from "../../../../src/core/command-parser";
 import {CommandFileStore} from "../../../../src/core/stores/command-file-store/CommandFileStore";
 import type {
     CommandFileData,
@@ -32,6 +34,7 @@ function commandFile(
 describe("registerCommandEntryPoints", () => {
     const registerBlockContextMenuItem = vi.fn();
     const registerPageMenuItem = vi.fn();
+    const registerHighlightContextMenuItem = vi.fn();
     const registerCommandPalette = vi.fn();
     const registerSlashCommand = vi.fn();
     const showMsg = vi.fn();
@@ -40,7 +43,11 @@ describe("registerCommandEntryPoints", () => {
         vi.stubGlobal("logseq", {
             baseInfo: {id: `test-plugin-${crypto.randomUUID()}`},
             App: {registerCommandPalette, registerPageMenuItem},
-            Editor: {registerBlockContextMenuItem, registerSlashCommand},
+            Editor: {
+                registerBlockContextMenuItem,
+                registerHighlightContextMenuItem,
+                registerSlashCommand
+            },
             UI: {showMsg}
         });
     });
@@ -50,6 +57,7 @@ describe("registerCommandEntryPoints", () => {
         vi.unstubAllGlobals();
         registerBlockContextMenuItem.mockReset();
         registerPageMenuItem.mockReset();
+        registerHighlightContextMenuItem.mockReset();
         registerCommandPalette.mockReset();
         registerSlashCommand.mockReset();
         showMsg.mockReset();
@@ -71,6 +79,10 @@ describe("registerCommandEntryPoints", () => {
             "Invoke AI Command",
             expect.any(Function)
         );
+        expect(registerHighlightContextMenuItem).toHaveBeenCalledWith(
+            "Invoke AI Command",
+            expect.any(Function)
+        );
         expect(registerCommandPalette).toHaveBeenCalledWith(
             expect.objectContaining({label: "Summarize"}),
             expect.any(Function)
@@ -78,12 +90,16 @@ describe("registerCommandEntryPoints", () => {
         expect(registerSlashCommand).toHaveBeenCalledWith("Summarize", expect.any(Function));
     });
 
-    test("registers opted-in commands as separate block and page menu items", async () => {
+    test("registers opted-in commands as separate block, page, and highlight menu items", async () => {
         vi.spyOn(CommandFileStore, "getAllCommandFiles").mockResolvedValue([
-            commandFile(["Block Context Menu/Other Blocks", "Page Context Menu/Other Pages"], {
-                name: "Add to Chat",
-                commandAppearSeparatelyInContextMenu: true
-            })
+            commandFile(
+                [
+                    "Block Context Menu/Other Blocks",
+                    "Page Context Menu/Other Pages",
+                    "Pdf Context Menu/Pdf Highlight"
+                ],
+                {name: "Add to Chat", commandAppearSeparatelyInContextMenu: true}
+            )
         ]);
 
         await registerUserCommandEntryPoints();
@@ -93,5 +109,54 @@ describe("registerCommandEntryPoints", () => {
             expect.any(Function)
         );
         expect(registerPageMenuItem).toHaveBeenCalledWith("Add to Chat", expect.any(Function));
+        expect(registerHighlightContextMenuItem).toHaveBeenCalledWith(
+            "Add to Chat",
+            expect.any(Function)
+        );
+    });
+
+    test.each([
+        false,
+        true
+    ])("queues a PDF selection with standalone registration: %s", async (separate) => {
+        const pdfUrl = "https://example.com/paper.pdf?token=abc123";
+        vi.spyOn(CommandFileStore, "getAllCommandFiles").mockResolvedValue([
+            commandFile(["Pdf Context Menu/Pdf Highlight"], {
+                commandAppearSeparatelyInContextMenu: separate,
+                commandAutoSend: true
+            }),
+            commandFile(["Block Context Menu/Pdf Highlight"], {name: "Saved highlights only"})
+        ]);
+        showPaletteMock.mockImplementation(async ([command]) => command);
+        vi.spyOn(commandParser, "renderCommandFileTemplate").mockResolvedValue("Summarize");
+        vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
+        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+
+        await registerUserCommandEntryPoints();
+        const [, invoke] = registerHighlightContextMenuItem.mock.calls.find(
+            ([name]) => name === (separate ? "Summarize" : "Invoke AI Command")
+        )!;
+        await invoke({pdfUrl, content: {text: "An excerpt"}, pageNumber: 7});
+
+        if (separate) expect(showPaletteMock).not.toHaveBeenCalled();
+        else
+            expect(showPaletteMock).toHaveBeenCalledWith([
+                expect.objectContaining({name: "Summarize"})
+            ]);
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith({
+            type: "invoke-pdf-highlight-command",
+            payload: {
+                highlight: {
+                    highlightBlockUuid: null,
+                    assetBlockUuid: null,
+                    pdfUrl,
+                    pageNumber: 7,
+                    label: "An excerpt"
+                },
+                prompt: "Summarize",
+                newThread: false,
+                autoSend: true
+            }
+        });
     });
 });
