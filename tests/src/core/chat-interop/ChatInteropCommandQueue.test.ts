@@ -65,4 +65,27 @@ describe("ChatInteropCommandQueue", () => {
 
         expect(handler).toHaveBeenCalledTimes(2);
     });
+
+    test("stops a failed invocation before auto-send without dropping the next invocation", async () => {
+        const addAttachment = {type: "add-attachment", payload: {uuid: "block-uuid"}} as const;
+        const nextCommand = {type: "set-composer-text", payload: {text: "Next prompt"}} as const;
+        const handler = vi
+            .fn()
+            .mockRejectedValueOnce(new Error("Attachment failed"))
+            .mockResolvedValue(undefined);
+        const unsubscribe = ChatInteropCommandQueue.subscribe(handler);
+        try {
+            ChatInteropCommandQueue.enqueueBatch([
+                addAttachment,
+                {type: "set-composer-text", payload: {text: "First prompt"}},
+                {type: "send-composer"}
+            ]);
+            ChatInteropCommandQueue.enqueue(nextCommand);
+            await waitForQueue();
+
+            expect(handler.mock.calls).toEqual([[addAttachment], [nextCommand]]);
+        } finally {
+            unsubscribe();
+        }
+    });
 });

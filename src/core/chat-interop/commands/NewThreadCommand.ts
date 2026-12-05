@@ -1,13 +1,12 @@
-import {ChatInteropCommandQueue} from "../queue/ChatInteropCommandQueue";
-import type {ChatCommand} from "../types";
+import {QueuedChatCommand} from "./QueuedChatCommand";
 
 /**
  * Creates a new AI Chat thread.
  */
-export class NewThreadCommand implements ChatCommand {
+export class NewThreadCommand extends QueuedChatCommand {
     static readonly TYPE = "new-thread";
 
-    async execute(): Promise<void> {
-        ChatInteropCommandQueue.enqueue({type: NewThreadCommand.TYPE});
+    constructor() {
+        super({type: NewThreadCommand.TYPE});
     }
 }

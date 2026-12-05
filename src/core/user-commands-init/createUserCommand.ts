@@ -1,10 +1,10 @@
+import {createPdfHighlightAttachment} from "../../chat-app/runtime/LogseqAttachmentAdapter";
 import {
     AddAttachmentCommand,
-    type ChatCommand,
-    ChatInteropCommandQueue,
     ClearComposerCommand,
     NewThreadCommand,
     OpenAIChatCommand,
+    QueuedChatCommand,
     SendComposerCommand,
     SetComposerTextCommand
 } from "../chat-interop";
@@ -20,32 +20,29 @@ export function createUserCommand(
         name: commandFile.name,
         builtInCommand: commandFile.builtInCommand === true,
         execute: async () => {
-            // Rendering must succeed before any destructive composer operation is queued.
+            // Prepare the prompt and any selection before changing the composer.
             const prompt = (await renderCommandFileTemplate(commandFile.content)).trim();
+            let addAttachment = "uuid" in context ? new AddAttachmentCommand(context.uuid) : null;
             if ("pdfHighlight" in context && context.pdfHighlight) {
-                ChatInteropCommandQueue.enqueue({
-                    type: "invoke-pdf-highlight-command",
-                    payload: {
-                        highlight: context.pdfHighlight,
-                        prompt,
-                        newThread: commandFile.commandInvokeInNewThread,
-                        autoSend: commandFile.commandAutoSend
-                    }
-                });
-                await new OpenAIChatCommand().execute();
-                return;
+                const attachment = await createPdfHighlightAttachment(context.pdfHighlight);
+                if (!attachment) {
+                    await logseq.UI.showMsg(
+                        "Could not determine the source PDF for this highlight.",
+                        "warning"
+                    );
+                    return;
+                }
+                addAttachment = new AddAttachmentCommand(attachment);
             }
 
-            const steps: ChatCommand[] = [
-                ...(commandFile.commandInvokeInNewThread ? [new NewThreadCommand()] : []),
-                ...(commandFile.commandInvokeInNewThread ? [new ClearComposerCommand()] : []),
-                ...("uuid" in context ? [new AddAttachmentCommand(context.uuid)] : []),
+            QueuedChatCommand.enqueueAll([
+                ...(commandFile.commandInvokeInNewThread
+                    ? [new NewThreadCommand(), new ClearComposerCommand()]
+                    : []),
+                ...(addAttachment ? [addAttachment] : []),
                 ...(prompt ? [new SetComposerTextCommand(prompt)] : []),
                 ...(commandFile.commandAutoSend === true ? [new SendComposerCommand()] : [])
-            ];
-
-            // Every step enqueues synchronously, keeping this invocation contiguous.
-            await Promise.all(steps.map((step) => step.execute()));
+            ]);
             await new OpenAIChatCommand().execute();
         }
     };

@@ -1,21 +1,14 @@
-import {logger} from "../../../logger";
-import {ChatInteropCommandQueue} from "../queue/ChatInteropCommandQueue";
-import type {ChatCommand} from "../types";
+import type {CreateAttachment} from "@assistant-ui/react";
+import {QueuedChatCommand} from "./QueuedChatCommand";
 
-/** Adds any Logseq block-backed entity to the AI Chat composer. */
-export class AddAttachmentCommand implements ChatCommand {
+/** Adds a Logseq entity by UUID or a prepared attachment to the AI Chat composer. */
+export class AddAttachmentCommand extends QueuedChatCommand {
     static readonly TYPE = "add-attachment";
 
-    constructor(private readonly uuid: string) {}
-
-    async execute(): Promise<void> {
-        try {
-            ChatInteropCommandQueue.enqueue({
-                type: AddAttachmentCommand.TYPE,
-                payload: {uuid: this.uuid}
-            });
-        } catch (error) {
-            logger.error("Failed to queue attachment for AI Chat", error);
-        }
+    constructor(source: string | CreateAttachment) {
+        super({
+            type: AddAttachmentCommand.TYPE,
+            payload: typeof source === "string" ? {uuid: source} : {attachment: source}
+        });
     }
 }

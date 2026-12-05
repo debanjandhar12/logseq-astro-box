@@ -8,14 +8,20 @@ type Unsubscribe = () => void;
  * Bridges commands invoked from Logseq chrome into the mounted assistant-ui runtime.
  */
 export class ChatInteropCommandQueue {
-    private static readonly pendingCommands: ChatRuntimeCommand[] = [];
+    private static readonly pendingBatches: (readonly ChatRuntimeCommand[])[] = [];
 
     private static readonly handlers = new Set<ChatRuntimeCommandHandler>();
 
     private static isFlushing = false;
 
     static enqueue(command: ChatRuntimeCommand): void {
-        ChatInteropCommandQueue.pendingCommands.push(command);
+        ChatInteropCommandQueue.enqueueBatch([command]);
+    }
+
+    /** Run one invocation in order, skipping its remaining operations if one fails. */
+    static enqueueBatch(commands: readonly ChatRuntimeCommand[]): void {
+        if (commands.length === 0) return;
+        ChatInteropCommandQueue.pendingBatches.push(commands);
         void ChatInteropCommandQueue.flush();
     }
 
@@ -33,26 +39,24 @@ export class ChatInteropCommandQueue {
         ChatInteropCommandQueue.isFlushing = true;
 
         try {
-            while (ChatInteropCommandQueue.pendingCommands.length > 0) {
+            while (ChatInteropCommandQueue.pendingBatches.length > 0) {
                 const handler = ChatInteropCommandQueue.getCurrentHandler();
                 if (!handler) return;
 
-                const command = ChatInteropCommandQueue.pendingCommands[0];
+                const batch = ChatInteropCommandQueue.pendingBatches[0];
                 try {
-                    await handler(command);
+                    for (const command of batch) await handler(command);
                 } catch (error) {
                     logger.error("Failed to execute queued AI Chat command", error);
                 } finally {
-                    if (ChatInteropCommandQueue.pendingCommands[0] === command) {
-                        ChatInteropCommandQueue.pendingCommands.shift();
-                    }
+                    ChatInteropCommandQueue.pendingBatches.shift();
                 }
             }
         } finally {
             ChatInteropCommandQueue.isFlushing = false;
 
             if (
-                ChatInteropCommandQueue.pendingCommands.length > 0 &&
+                ChatInteropCommandQueue.pendingBatches.length > 0 &&
                 ChatInteropCommandQueue.getCurrentHandler()
             ) {
                 void ChatInteropCommandQueue.flush();

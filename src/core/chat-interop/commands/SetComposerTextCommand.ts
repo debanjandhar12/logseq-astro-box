@@ -1,16 +1,13 @@
-import {ChatInteropCommandQueue} from "../queue/ChatInteropCommandQueue";
-import type {ChatCommand} from "../types";
+import {QueuedChatCommand} from "./QueuedChatCommand";
 
 /** Replaces the AI Chat composer text without sending it. */
-export class SetComposerTextCommand implements ChatCommand {
+export class SetComposerTextCommand extends QueuedChatCommand {
     static readonly TYPE = "set-composer-text";
 
-    constructor(private readonly text: string) {}
-
-    async execute(): Promise<void> {
-        ChatInteropCommandQueue.enqueue({
+    constructor(text: string) {
+        super({
             type: SetComposerTextCommand.TYPE,
-            payload: {text: this.text}
+            payload: {text}
         });
     }
 }

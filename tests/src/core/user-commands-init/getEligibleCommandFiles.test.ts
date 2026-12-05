@@ -52,13 +52,15 @@ describe("getEligibleCommandFiles", () => {
         vi.spyOn(commandTemplate, "renderCommandFileTemplate").mockResolvedValue(
             "  Summarize this\n"
         );
-        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
         const open = vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
 
         const command = createUserCommand(commandFile(), context);
         await command.execute();
 
-        expect(enqueue.mock.calls.map(([runtimeCommand]) => runtimeCommand)).toEqual([
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith([
             {type: "new-thread"},
             {type: "clear-composer"},
             {type: "add-attachment", payload: {uuid: "block-uuid"}},
@@ -72,25 +74,29 @@ describe("getEligibleCommandFiles", () => {
 
     test("preserves the composer and skips an empty prompt for same-thread commands", async () => {
         vi.spyOn(commandTemplate, "renderCommandFileTemplate").mockResolvedValue("  \n");
-        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
         vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
 
         const command = createUserCommand(commandFile({commandInvokeInNewThread: false}), context);
         await command.execute();
 
-        expect(enqueue.mock.calls.map(([runtimeCommand]) => runtimeCommand)).toEqual([
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith([
             {type: "add-attachment", payload: {uuid: "block-uuid"}}
         ]);
     });
 
     test("appends auto-send after every preparation step and before opening chat", async () => {
         vi.spyOn(commandTemplate, "renderCommandFileTemplate").mockResolvedValue("  Full prompt\n");
-        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
         const open = vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
 
         await createUserCommand(commandFile({commandAutoSend: true}), context).execute();
 
-        expect(enqueue.mock.calls.map(([command]) => command)).toEqual([
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith([
             {type: "new-thread"},
             {type: "clear-composer"},
             {type: "add-attachment", payload: {uuid: "block-uuid"}},
@@ -105,7 +111,9 @@ describe("getEligibleCommandFiles", () => {
 
     test("auto-sends attachment-only commands without clearing the current draft", async () => {
         vi.spyOn(commandTemplate, "renderCommandFileTemplate").mockResolvedValue(" \n");
-        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
         vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
 
         await createUserCommand(
@@ -113,7 +121,7 @@ describe("getEligibleCommandFiles", () => {
             context
         ).execute();
 
-        expect(enqueue.mock.calls.map(([command]) => command)).toEqual([
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith([
             {type: "add-attachment", payload: {uuid: "block-uuid"}},
             {type: "send-composer"}
         ]);
@@ -178,7 +186,9 @@ describe("getEligibleCommandFiles", () => {
         vi.spyOn(commandTemplate, "renderCommandFileTemplate").mockRejectedValue(
             new Error("Template failed")
         );
-        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
         const open = vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
 
         const command = createUserCommand(

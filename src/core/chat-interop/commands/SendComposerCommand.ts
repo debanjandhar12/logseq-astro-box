@@ -1,11 +1,10 @@
-import {ChatInteropCommandQueue} from "../queue/ChatInteropCommandQueue";
-import type {ChatCommand} from "../types";
+import {QueuedChatCommand} from "./QueuedChatCommand";
 
 /** Queues submission of the current AI Chat composer text and attachments. */
-export class SendComposerCommand implements ChatCommand {
+export class SendComposerCommand extends QueuedChatCommand {
     static readonly TYPE = "send-composer";
 
-    async execute(): Promise<void> {
-        ChatInteropCommandQueue.enqueue({type: SendComposerCommand.TYPE});
+    constructor() {
+        super({type: SendComposerCommand.TYPE});
     }
 }

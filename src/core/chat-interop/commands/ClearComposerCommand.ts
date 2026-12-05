@@ -1,11 +1,10 @@
-import {ChatInteropCommandQueue} from "../queue/ChatInteropCommandQueue";
-import type {ChatCommand} from "../types";
+import {QueuedChatCommand} from "./QueuedChatCommand";
 
 /** Clears the complete AI Chat composer draft. */
-export class ClearComposerCommand implements ChatCommand {
+export class ClearComposerCommand extends QueuedChatCommand {
     static readonly TYPE = "clear-composer";
 
-    async execute(): Promise<void> {
-        ChatInteropCommandQueue.enqueue({type: ClearComposerCommand.TYPE});
+    constructor() {
+        super({type: ClearComposerCommand.TYPE});
     }
 }

@@ -130,7 +130,9 @@ describe("registerCommandEntryPoints", () => {
         showPaletteMock.mockImplementation(async ([command]) => command);
         vi.spyOn(commandParser, "renderCommandFileTemplate").mockResolvedValue("Summarize");
         vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
-        const enqueue = vi.spyOn(ChatInteropCommandQueue, "enqueue").mockImplementation(() => {});
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
 
         await registerUserCommandEntryPoints();
         const [, invoke] = registerHighlightContextMenuItem.mock.calls.find(
@@ -143,20 +145,49 @@ describe("registerCommandEntryPoints", () => {
             expect(showPaletteMock).toHaveBeenCalledWith([
                 expect.objectContaining({name: "Summarize"})
             ]);
-        expect(enqueue).toHaveBeenCalledExactlyOnceWith({
-            type: "invoke-pdf-highlight-command",
-            payload: {
-                highlight: {
-                    highlightBlockUuid: null,
-                    assetBlockUuid: null,
-                    pdfUrl,
-                    pageNumber: 7,
-                    label: "An excerpt"
-                },
-                prompt: "Summarize",
-                newThread: false,
-                autoSend: true
-            }
-        });
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith([
+            {
+                type: "add-attachment",
+                payload: {
+                    attachment: expect.objectContaining({
+                        name: "An excerpt",
+                        type: "logseq-pdf-highlight",
+                        content: [
+                            {type: "text", text: expect.stringContaining(`PDF URL: ${pdfUrl}`)}
+                        ]
+                    })
+                }
+            },
+            {type: "set-composer-text", payload: {text: "Summarize"}},
+            {type: "send-composer"}
+        ]);
+    });
+
+    test("warns before queuing any chat operations when a PDF selection has no source", async () => {
+        vi.spyOn(CommandFileStore, "getAllCommandFiles").mockResolvedValue([
+            commandFile(["Pdf Context Menu/Pdf Highlight"], {
+                commandAppearSeparatelyInContextMenu: true,
+                commandInvokeInNewThread: true,
+                commandAutoSend: true
+            })
+        ]);
+        vi.spyOn(commandParser, "renderCommandFileTemplate").mockResolvedValue("Summarize");
+        const openChat = vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
+
+        await registerUserCommandEntryPoints();
+        const [, invoke] = registerHighlightContextMenuItem.mock.calls.find(
+            ([name]) => name === "Summarize"
+        )!;
+        await invoke({content: {text: "An excerpt"}, pageNumber: 7});
+
+        expect(showMsg).toHaveBeenCalledWith(
+            "Could not determine the source PDF for this highlight.",
+            "warning"
+        );
+        expect(enqueue).not.toHaveBeenCalled();
+        expect(openChat).not.toHaveBeenCalled();
     });
 });

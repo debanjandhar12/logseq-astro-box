@@ -14,7 +14,8 @@ import type {
     BlockContextMenuInvokeLocation,
     PageCommandInvocationContext,
     PageContextMenuInvokeLocation,
-    PdfHighlightCommandInvocationContext
+    PdfHighlightCommandInvocationContext,
+    PdfHighlightContextMenuEvent
 } from "./types";
 
 export async function classifyBlockCommandInvocationContext(
@@ -54,15 +55,6 @@ export async function classifyPageCommandInvocationContext(
         locations: [await classifyPageLocation(page)],
         uuid: page.uuid
     };
-}
-
-/** The installed SDK uses a generic hook type for the highlight callback. */
-interface PdfHighlightContextMenuEvent {
-    pdfUuid?: string;
-    pdfUrl?: string;
-    highlightBlockUuid?: string;
-    pageNumber?: number;
-    content?: {text?: string};
 }
 
 export function classifyPdfHighlightCommandInvocationContext(

@@ -9,6 +9,15 @@ export type BlockContextMenuInvokeLocation = (typeof BLOCK_CONTEXT_MENU_INVOKE_L
 
 export type PageContextMenuInvokeLocation = (typeof PAGE_CONTEXT_MENU_INVOKE_LOCATIONS)[number];
 
+/** The installed SDK uses a generic hook type for the highlight callback. */
+export interface PdfHighlightContextMenuEvent {
+    pdfUuid?: string;
+    pdfUrl?: string;
+    highlightBlockUuid?: string;
+    pageNumber?: number;
+    content?: {text?: string};
+}
+
 export interface BlockCommandInvocationContext {
     source: "block-context-menu";
     locations: BlockContextMenuInvokeLocation[];
