@@ -15,7 +15,7 @@ export interface PdfHighlightContextMenuEvent {
     pdfUrl?: string;
     highlightBlockUuid?: string;
     pageNumber?: number;
-    content?: {text?: string};
+    content?: {text?: string; image?: number};
 }
 
 export interface BlockCommandInvocationContext {

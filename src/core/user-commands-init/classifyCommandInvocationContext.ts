@@ -60,6 +60,7 @@ export async function classifyPageCommandInvocationContext(
 export function classifyPdfHighlightCommandInvocationContext(
     event: PdfHighlightContextMenuEvent
 ): PdfHighlightCommandInvocationContext {
+    const imageAssetId = event.highlightBlockUuid ? event.content?.image : undefined;
     return {
         source: "pdf-context-menu",
         locations: ["Pdf Context Menu/Pdf Highlight"],
@@ -67,8 +68,9 @@ export function classifyPdfHighlightCommandInvocationContext(
             highlightBlockUuid: event.highlightBlockUuid ?? null,
             assetBlockUuid: event.pdfUuid ?? null,
             pageNumber: event.pageNumber ?? null,
-            label: event.content?.text ?? null,
-            pdfUrl: event.pdfUrl ?? null
+            label: event.content?.text || null,
+            pdfUrl: event.pdfUrl ?? null,
+            ...(imageAssetId != null && {imageAssetId})
         }
     };
 }

@@ -43,6 +43,9 @@ frontmatter keys, boolean values, and template variables as you type.
   and `Page Context Menu/Other Pages`; the PDF viewer entry
   `Pdf Context Menu/Pdf Highlight`; or the standalone entries
   `Logseq Command Center` and `Block Slash Command`.
+  On Logseq versions that support image highlight menu items, the PDF viewer can
+  also attach a saved area highlight as an image. Save the area highlight first;
+  Logseq does not give plugins the image for an unsaved area selection.
 - `user-invocable` (boolean, defaults to `true`) is the **Enabled** checkbox.
 - `command-invoke-in-new-thread` (boolean) starts a new thread instead of reusing the
   current one.

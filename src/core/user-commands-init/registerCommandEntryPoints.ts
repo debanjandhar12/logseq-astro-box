@@ -13,6 +13,7 @@ import {getEligibleCommandFiles} from "./getEligibleCommandFiles";
 import type {
     CommandCenterInvocationContext,
     ContextMenuCommandInvocationContext,
+    PdfHighlightContextMenuEvent,
     SlashCommandInvocationContext
 } from "./types";
 
@@ -23,9 +24,7 @@ export async function registerUserCommandEntryPoints(): Promise<void> {
     logseq.App.registerPageMenuItem("Invoke AI Command", async ({page}) => {
         await executeContextMenuCommand(() => classifyPageCommandInvocationContext(page));
     });
-    logseq.Editor.registerHighlightContextMenuItem?.("Invoke AI Command", async (event) => {
-        await executeContextMenuCommand(() => classifyPdfHighlightCommandInvocationContext(event));
-    });
+    registerPdfHighlightContextMenuItem("Invoke AI Command");
     await registerSeparateContextMenuCommands();
 
     const commandCenterContext: CommandCenterInvocationContext = {
@@ -75,20 +74,34 @@ async function registerSeparateContextMenuCommands(): Promise<void> {
                 });
             }
             if (commandFile.invokeLocations.includes("Pdf Context Menu/Pdf Highlight")) {
-                logseq.Editor.registerHighlightContextMenuItem?.(
-                    commandFile.name,
-                    async (event) => {
-                        await executeContextMenuCommand(
-                            () => classifyPdfHighlightCommandInvocationContext(event),
-                            commandFile
-                        );
-                    }
-                );
+                registerPdfHighlightContextMenuItem(commandFile.name, commandFile);
             }
         } catch (error) {
             logger.error(`Failed to register separate AI command "${commandFile.name}"`, error);
         }
     }
+}
+
+function registerPdfHighlightContextMenuItem(label: string, commandFile?: CommandFileData): void {
+    // The installed SDK does not declare includeImageHighlights yet but forwards it to Logseq.
+    const options = {clearSelection: false, includeImageHighlights: true};
+    logseq.Editor.registerHighlightContextMenuItem?.(
+        label,
+        async (event: PdfHighlightContextMenuEvent) => {
+            if (event.content?.image != null && !event.highlightBlockUuid) {
+                await logseq.UI.showMsg(
+                    "Save the PDF image highlight before using AI Chat.",
+                    "warning"
+                );
+                return;
+            }
+            await executeContextMenuCommand(
+                () => classifyPdfHighlightCommandInvocationContext(event),
+                commandFile
+            );
+        },
+        options
+    );
 }
 
 async function registerCommandCenterCommands(

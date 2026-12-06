@@ -10,6 +10,7 @@ export interface PdfHighlightAttachmentInput {
     pageNumber: number | null;
     label: string | null;
     pdfUrl: string | null;
+    imageAssetId?: number;
 }
 
 export type ChatRuntimeCommand =

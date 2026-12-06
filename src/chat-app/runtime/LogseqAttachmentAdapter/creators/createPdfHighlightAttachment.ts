@@ -44,7 +44,9 @@ export async function createPdfHighlightAttachment(
     const label =
         input.label ?? savedHighlight?.content?.text ?? annotation?.title ?? annotation?.content;
 
-    const imageRef = annotation && getBlockReference(annotation, PDF_HIGHLIGHT_PROPERTIES.image);
+    const imageRef =
+        (annotation && getBlockReference(annotation, PDF_HIGHLIGHT_PROPERTIES.image)) ??
+        input.imageAssetId;
     const image =
         imageRef != null
             ? await logseq.Editor.getBlock(imageRef)

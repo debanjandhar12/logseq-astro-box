@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from "vitest";
+import * as imageAssetAttachment from "../../../../src/chat-app/runtime/LogseqAttachmentAdapter/creators/createImageAssetAttachment";
 import {ChatInteropCommandQueue, OpenAIChatCommand} from "../../../../src/core/chat-interop";
 import * as commandParser from "../../../../src/core/command-parser";
 import {CommandFileStore} from "../../../../src/core/stores/command-file-store/CommandFileStore";
@@ -37,6 +38,7 @@ describe("registerCommandEntryPoints", () => {
     const registerHighlightContextMenuItem = vi.fn();
     const registerCommandPalette = vi.fn();
     const registerSlashCommand = vi.fn();
+    const getBlock = vi.fn();
     const showMsg = vi.fn();
 
     beforeEach(() => {
@@ -44,6 +46,7 @@ describe("registerCommandEntryPoints", () => {
             baseInfo: {id: `test-plugin-${crypto.randomUUID()}`},
             App: {registerCommandPalette, registerPageMenuItem},
             Editor: {
+                getBlock,
                 registerBlockContextMenuItem,
                 registerHighlightContextMenuItem,
                 registerSlashCommand
@@ -60,6 +63,7 @@ describe("registerCommandEntryPoints", () => {
         registerHighlightContextMenuItem.mockReset();
         registerCommandPalette.mockReset();
         registerSlashCommand.mockReset();
+        getBlock.mockReset();
         showMsg.mockReset();
         showPaletteMock.mockReset();
     });
@@ -81,7 +85,8 @@ describe("registerCommandEntryPoints", () => {
         );
         expect(registerHighlightContextMenuItem).toHaveBeenCalledWith(
             "Invoke AI Command",
-            expect.any(Function)
+            expect.any(Function),
+            expect.objectContaining({includeImageHighlights: true})
         );
         expect(registerCommandPalette).toHaveBeenCalledWith(
             expect.objectContaining({label: "Summarize"}),
@@ -111,7 +116,8 @@ describe("registerCommandEntryPoints", () => {
         expect(registerPageMenuItem).toHaveBeenCalledWith("Add to Chat", expect.any(Function));
         expect(registerHighlightContextMenuItem).toHaveBeenCalledWith(
             "Add to Chat",
-            expect.any(Function)
+            expect.any(Function),
+            expect.objectContaining({includeImageHighlights: true})
         );
     });
 
@@ -161,6 +167,84 @@ describe("registerCommandEntryPoints", () => {
             {type: "set-composer-text", payload: {text: "Summarize"}},
             {type: "send-composer"}
         ]);
+    });
+
+    test("attaches the image asset supplied by the PDF menu for a saved area highlight", async () => {
+        vi.spyOn(CommandFileStore, "getAllCommandFiles").mockResolvedValue([
+            commandFile(["Pdf Context Menu/Pdf Highlight"], {
+                commandAppearSeparatelyInContextMenu: true
+            })
+        ]);
+        vi.spyOn(commandParser, "renderCommandFileTemplate").mockResolvedValue("Summarize");
+        vi.spyOn(OpenAIChatCommand.prototype, "execute").mockResolvedValue();
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
+        const annotation = {
+            uuid: "highlight-uuid",
+            title: "Area highlight",
+            ":logseq.property/ls-type": "annotation",
+            ":logseq.property.pdf/hl-page": 4
+        };
+        const image = {uuid: "image-uuid"};
+        getBlock.mockResolvedValueOnce(annotation).mockResolvedValueOnce(image);
+        const imagePart = {type: "image", image: "data:image/png;base64,YWJj"} as const;
+        const createImage = vi.spyOn(imageAssetAttachment, "createImageAssetAttachment");
+        createImage.mockResolvedValue({name: "Crop", content: [imagePart]});
+
+        await registerUserCommandEntryPoints();
+        const [, invoke] = registerHighlightContextMenuItem.mock.calls.find(
+            ([name]) => name === "Summarize"
+        )!;
+        await invoke({
+            pdfUuid: "asset-uuid",
+            highlightBlockUuid: annotation.uuid,
+            pageNumber: 4,
+            content: {text: "", image: 42}
+        });
+
+        expect(getBlock.mock.calls).toEqual([[annotation.uuid], [42]]);
+        expect(createImage).toHaveBeenCalledExactlyOnceWith(image, image.uuid);
+        expect(enqueue).toHaveBeenCalledExactlyOnceWith([
+            {
+                type: "add-attachment",
+                payload: {
+                    attachment: expect.objectContaining({
+                        id: annotation.uuid,
+                        name: annotation.title,
+                        type: "logseq-pdf-highlight",
+                        content: [
+                            {type: "text", text: expect.stringContaining("PDF Page Number: 4")},
+                            imagePart
+                        ]
+                    })
+                }
+            },
+            {type: "set-composer-text", payload: {text: "Summarize"}}
+        ]);
+    });
+
+    test("asks the user to save an unsaved area selection rather than treating its marker as an asset ID", async () => {
+        vi.spyOn(CommandFileStore, "getAllCommandFiles").mockResolvedValue([]);
+        const enqueue = vi
+            .spyOn(ChatInteropCommandQueue, "enqueueBatch")
+            .mockImplementation(() => {});
+
+        await registerUserCommandEntryPoints();
+        const [, invoke] = registerHighlightContextMenuItem.mock.calls[0];
+        await invoke({
+            pdfUuid: "asset-uuid",
+            pageNumber: 4,
+            content: {text: "", image: Date.now()}
+        });
+
+        expect(showMsg).toHaveBeenCalledWith(
+            "Save the PDF image highlight before using AI Chat.",
+            "warning"
+        );
+        expect(getBlock).not.toHaveBeenCalled();
+        expect(showPaletteMock).not.toHaveBeenCalled();
+        expect(enqueue).not.toHaveBeenCalled();
     });
 
     test("warns before queuing any chat operations when a PDF selection has no source", async () => {
